@@ -59,3 +59,32 @@ jury. New decisions are appended with a date; superseded entries stay for histor
   them. Tekion adapters (vAuto, DMS, Vehicle Acquisition AI) are mocked and labelled MOCK.
 - **Real OBD dongle is out of scope** (it needs hardware); everything else is in scope in the
   Must → Should → Stretch order.
+
+## 2026-12-06 — The synthetic fleet and the demo cars (Phase 1b)
+
+- **`simulator.generate_fleet` is a pure function of `(n, seed, configs)`.** One
+  `numpy.random.default_rng(seed)` drives every draw in a fixed order, the snapshot date lives in
+  `sim_config.meta.as_of` instead of `datetime.now()`, and `MANIFEST.json` carries no timestamp — a
+  re-run writes identical file hashes. `data/synthetic/` stays gitignored: the seed is the
+  artifact, the Parquet is disposable.
+- **The hidden `true_soh` contains effects the prior cannot see** (§9): a 1.5 pt year-one drop,
+  +0.3 %/yr above 85% average parked SOC, LFP ageing at 75% of NMC, a per-model N(0, 0.8) offset
+  and N(0, 1.0) vehicle noise, clipped to [55, 100]. That is what gives the §7.3 residual model
+  signal; a simulator that only re-derived §7.2 would make the LightGBM learn pure noise.
+- **`revolt_core.mock_vauto.book_value` is the only implementation of §7.7's `V_book`**, so the
+  simulator's listings, the evaluation's battery-blind baseline and the future gateway adapter
+  cannot drift apart. The 12,000 mi/yr allowance inside that formula is a named constant in the
+  module because §7.8 has no config key for it.
+- **Listing β is calibrated, not hand-picked:** `β = k_usd_per_soh_pt / mean(V_book)`, so the
+  implied value of a SoH point averages the configured $120. Listings are emitted only for cars
+  whose book value is still positive — a $0 asking price would poison the later `k` fit.
+- **`ml-service` became an editable package** (hatchling, `packages = ["revolt_core", "app"]`)
+  instead of `package = false`: `uv run python -m simulator.generate_fleet` has to import
+  `revolt_core` from the repo root, and pytest's `pythonpath` should not be the only thing that
+  makes that work.
+- **VINs are ISO 3779-correct** — real WMI per make (`5YJ`, `1G1`, `KM8`, `KND`, `3FM`/`1FT`,
+  `WVG`, `1N4`, `WBA`, `LPS`) and a computed position-9 check digit — because the VIN is the
+  product's only identifier (§13) and every downstream validator would reject random strings.
+- **Four demo cars, not three:** §11 lists three scenarios; the fourth ("Fast ager", an ID.4 with
+  a six-monthly service history ageing ~3.4 %/yr and ~2.3 years of warranty left) exists to demo
+  the warranty-window alert that the three originals never trigger.

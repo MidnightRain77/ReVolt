@@ -49,6 +49,7 @@ __all__ = [
     "Section",
     "TierAConfig",
     "TimelineConfig",
+    "build_section",
     "clear_config_cache",
     "load_config",
     "resolve_config_path",
@@ -242,8 +243,12 @@ def _first_error(exc: ValidationError) -> str:
     return f"{location}: {error['msg']}" if location else str(error["msg"])
 
 
-def _build_section(name: str, model: type[_SectionT], raw: Any) -> _SectionT:
-    """Validate one ``{key: {value, unit, source}}`` mapping into its section model."""
+def build_section(name: str, model: type[_SectionT], raw: Any) -> _SectionT:
+    """Validate one ``{key: {value, unit, source}}`` mapping into its section model.
+
+    Public so other config files in the repo (``simulator/sim_config.yaml``) can reuse the
+    exact same validation rules instead of growing a second, weaker parser.
+    """
     if not isinstance(raw, Mapping):
         raise ConfigError(
             f"config section '{name}' must be a mapping of keys to {{value, unit, source}}"
@@ -300,14 +305,14 @@ def _parse(document: Any, path: Path) -> ReVoltConfig:
 
     return ReVoltConfig(
         config_hash=_config_hash(document),
-        capacity=_build_section("capacity", CapacityConfig, document["capacity"]),
-        prior=_build_section("prior", PriorConfig, document["prior"]),
-        residual=_build_section("residual", ResidualConfig, document["residual"]),
-        tierA=_build_section("tierA", TierAConfig, document["tierA"]),
-        fusion=_build_section("fusion", FusionConfig, document["fusion"]),
-        timeline=_build_section("timeline", TimelineConfig, document["timeline"]),
-        offer=_build_section("offer", OfferConfig, document["offer"]),
-        router=_build_section("router", RouterConfig, document["router"]),
+        capacity=build_section("capacity", CapacityConfig, document["capacity"]),
+        prior=build_section("prior", PriorConfig, document["prior"]),
+        residual=build_section("residual", ResidualConfig, document["residual"]),
+        tierA=build_section("tierA", TierAConfig, document["tierA"]),
+        fusion=build_section("fusion", FusionConfig, document["fusion"]),
+        timeline=build_section("timeline", TimelineConfig, document["timeline"]),
+        offer=build_section("offer", OfferConfig, document["offer"]),
+        router=build_section("router", RouterConfig, document["router"]),
     )
 
 

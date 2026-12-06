@@ -11,6 +11,8 @@ SHELL := /bin/bash
 UV ?= $(or $(shell command -v uv 2>/dev/null),$(wildcard $(HOME)/.local/bin/uv),uv)
 
 COMPOSE := docker compose -f infra/docker-compose.yml --env-file .env
+N ?= 5000
+SEED ?= 42
 
 .DEFAULT_GOAL := help
 .PHONY: help up down logs ps test lint fmt seed reset eval
@@ -48,8 +50,9 @@ fmt: ## Auto-fix lint issues and format Python
 	$(UV) run ruff check --fix .
 	$(UV) run black .
 
-seed: ## TODO (Phase 1): generate the synthetic fleet and seed demo data
-	@echo "seed: not implemented yet — Phase 1 (simulator.generate_fleet)."
+seed: ## Generate the synthetic fleet (N, SEED) and the four demo cars
+	$(UV) run python -m simulator.generate_fleet --n $(N) --seed $(SEED)
+	$(UV) run python -m simulator.demo
 
 reset: ## TODO (Phase 1): wipe generated data and volumes, then re-create
 	@echo "reset: not implemented yet — Phase 1 (drop volumes pgdata/redisdata/redpandadata)."

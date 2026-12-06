@@ -1,0 +1,305 @@
+# Simulator-only constants (CLAUDE.md §9).
+#
+# Same shape as config/revolt.yaml: every key is {value, unit, source}, validated by
+# simulator.sim_config. Anything an algorithm also needs stays in config/revolt.yaml —
+# this file holds only what exists to *generate* data, so the two never drift.
+#
+# `meta.as_of` is the date the fleet snapshot is taken. Ages, warranty ends and "months ago"
+# fields are all derived from it, which is what makes a re-run with the same seed byte-identical.
+
+meta:
+  as_of: "2026-12-01"
+
+fleet:
+  n:
+    value: 5000
+    unit: "vehicles"
+    source: "CLAUDE.md §9 — default fleet size"
+  seed:
+    value: 42
+    unit: "-"
+    source: "CLAUDE.md §9 — default seed"
+  model_year_from:
+    value: 2018
+    unit: "year"
+    source: "CLAUDE.md §9"
+  model_year_to:
+    value: 2025
+    unit: "year"
+    source: "CLAUDE.md §9"
+  annual_miles_median:
+    value: 11000
+    unit: "miles / year"
+    source: "assumption — US average annual mileage, lognormal median from §9"
+  annual_miles_sigma:
+    value: 0.45
+    unit: "σ in log space"
+    source: "assumption — right-skewed spread of annual mileage"
+  odometer_noise_frac:
+    value: 0.05
+    unit: "fraction"
+    source: "assumption — odometer is not exactly annual_miles × age"
+  climate_mild_share:
+    value: 0.55
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  climate_hot_share:
+    value: 0.25
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  climate_cold_share:
+    value: 0.20
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  dcfc_share_beta_a:
+    value: 2
+    unit: "Beta shape parameter"
+    source: "CLAUDE.md §9 — dcfc_share ~ Beta(2, 5)"
+  dcfc_share_beta_b:
+    value: 5
+    unit: "Beta shape parameter"
+    source: "CLAUDE.md §9 — dcfc_share ~ Beta(2, 5)"
+  parked_soc_min:
+    value: 50
+    unit: "% SOC"
+    source: "CLAUDE.md §9 — avg_parked_soc ~ U(50, 95)"
+  parked_soc_max:
+    value: 95
+    unit: "% SOC"
+    source: "CLAUDE.md §9 — avg_parked_soc ~ U(50, 95)"
+  lease_share:
+    value: 0.45
+    unit: "fraction of fleet"
+    source: "assumption — a lease end date only exists for leased cars"
+  lease_end_max_months:
+    value: 36
+    unit: "months"
+    source: "CLAUDE.md §9 — lease_end_months (0-36)"
+  pack_replaced_share:
+    value: 0.01
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  pack_replaced_min_age_frac:
+    value: 0.6
+    unit: "fraction of the car's life"
+    source: "assumption — a replacement happens late in life, never on day one"
+  cell_fault_share:
+    value: 0.025
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  open_recall_share:
+    value: 0.03
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  monthly_days:
+    value: 30.44
+    unit: "days / month"
+    source: "design choice — mean Gregorian month, keeps date arithmetic explicit"
+
+soh: # the hidden ground truth: §9 effects the physics prior does NOT model
+  early_life_drop_pts:
+    value: 1.5
+    unit: "SoH points"
+    source: "CLAUDE.md §9 — early-life drop in year one"
+  early_life_drop_years:
+    value: 1.0
+    unit: "years"
+    source: "CLAUDE.md §9 — the drop lands in year one and then stays"
+  high_parked_soc_pct:
+    value: 85
+    unit: "% SOC"
+    source: "CLAUDE.md §9 — above this the pack ages faster"
+  high_parked_soc_extra_rate:
+    value: 0.3
+    unit: "% SoH / year"
+    source: "CLAUDE.md §9"
+  lfp_ageing_factor:
+    value: 0.75
+    unit: "-"
+    source: "CLAUDE.md §9 — LFP ages 25% slower than NMC"
+  model_effect_sigma:
+    value: 0.8
+    unit: "SoH points"
+    source: "CLAUDE.md §9 — per-model random effect N(0, 0.8)"
+  vehicle_noise_sigma:
+    value: 1.0
+    unit: "SoH points"
+    source: "CLAUDE.md §9 — vehicle noise N(0, 1.0)"
+  soh_min:
+    value: 55
+    unit: "SoH points"
+    source: "CLAUDE.md §9 — clip range"
+  soh_max:
+    value: 100
+    unit: "SoH points"
+    source: "CLAUDE.md §9 — clip range"
+
+sessions:
+  share_vehicles_with_sessions:
+    value: 0.75
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9 — 25% of vehicles have no charging data"
+  max_per_vehicle:
+    value: 40
+    unit: "sessions"
+    source: "CLAUDE.md §9 — 0-40 sessions per vehicle"
+  window_months:
+    value: 24
+    unit: "months"
+    source: "assumption — evidence collection window before the appraisal"
+  soc_start_min:
+    value: 10
+    unit: "% SOC"
+    source: "assumption"
+  soc_start_max:
+    value: 80
+    unit: "% SOC"
+    source: "assumption"
+  delta_soc_min:
+    value: 30
+    unit: "% SOC"
+    source: "CLAUDE.md §7.1 — smallest session the estimator can use"
+  delta_soc_max:
+    value: 70
+    unit: "% SOC"
+    source: "assumption"
+  meter_noise_frac:
+    value: 0.02
+    unit: "fraction of grid kWh"
+    source: "CLAUDE.md §9 — 2% meter noise"
+  corrupted_share:
+    value: 0.05
+    unit: "fraction of sessions"
+    source: "CLAUDE.md §9 — 5% corrupted outlier sessions"
+  corrupted_factor_min:
+    value: 1.35
+    unit: "multiplier on grid kWh"
+    source: "assumption — a bad meter over-reports, so the robust median drops it"
+  corrupted_factor_max:
+    value: 1.60
+    unit: "multiplier on grid kWh"
+    source: "assumption"
+  eta_ac_min:
+    value: 0.86
+    unit: "fraction"
+    source: "CLAUDE.md §9 — η_true ~ U(0.86, 0.94) AC"
+  eta_ac_max:
+    value: 0.94
+    unit: "fraction"
+    source: "CLAUDE.md §9"
+  eta_dc_min:
+    value: 0.91
+    unit: "fraction"
+    source: "CLAUDE.md §9 — η_true ~ U(0.91, 0.95) DC"
+  eta_dc_max:
+    value: 0.95
+    unit: "fraction"
+    source: "CLAUDE.md §9"
+  ambient_mild_mean:
+    value: 18
+    unit: "°C"
+    source: "assumption — annual mean of a MILD climate zone"
+  ambient_mild_sd:
+    value: 8
+    unit: "°C"
+    source: "assumption"
+  ambient_hot_mean:
+    value: 30
+    unit: "°C"
+    source: "assumption — annual mean of a HOT climate zone"
+  ambient_hot_sd:
+    value: 6
+    unit: "°C"
+    source: "assumption"
+  ambient_cold_mean:
+    value: 2
+    unit: "°C"
+    source: "assumption — annual mean of a COLD climate zone"
+  ambient_cold_sd:
+    value: 8
+    unit: "°C"
+    source: "assumption"
+
+obd:
+  share_vehicles:
+    value: 0.40
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  soce_noise_sigma:
+    value: 0.8
+    unit: "SoH points"
+    source: "CLAUDE.md §9 — soce = true_SoH + N(0, 0.8)"
+  cell_groups:
+    value: 96
+    unit: "cell groups"
+    source: "CLAUDE.md §9"
+  cell_nominal_v:
+    value: 3.70
+    unit: "V"
+    source: "CLAUDE.md §9 — cell_voltages ~ N(3.70 V, 5 mV)"
+  cell_sigma_v:
+    value: 0.005
+    unit: "V"
+    source: "CLAUDE.md §9"
+  faulty_group_drop_v:
+    value: 0.060
+    unit: "V"
+    source: "CLAUDE.md §9 — a faulty pack has one group 60 mV low"
+  pack_temp_offset_c:
+    value: 8
+    unit: "°C above ambient"
+    source: "assumption — pack sits above ambient after a drive cycle"
+  capture_window_days:
+    value: 30
+    unit: "days before the appraisal"
+    source: "assumption"
+
+visits:
+  share_vehicles:
+    value: 0.30
+    unit: "fraction of fleet"
+    source: "CLAUDE.md §9"
+  interval_months:
+    value: 6
+    unit: "months"
+    source: "CLAUDE.md §9 — an OBD reading roughly every 6 months"
+  soce_noise_sigma:
+    value: 0.8
+    unit: "SoH points"
+    source: "CLAUDE.md §9 — same measurement noise as a single OBD snapshot"
+
+listings:
+  noise_frac:
+    value: 0.02
+    unit: "fraction of V_book"
+    source: "assumption — asking prices scatter around the model"
+  window_days:
+    value: 45
+    unit: "days before the appraisal"
+    source: "assumption"
+  price_round_usd:
+    value: 50
+    unit: "USD"
+    source: "design choice — real asking prices are round numbers"
+
+report:
+  figure_dpi:
+    value: 150
+    unit: "dots / inch"
+    source: "design choice"
+  scatter_points:
+    value: 1500
+    unit: "vehicles drawn"
+    source: "design choice — enough to show density without a 5 MB PNG"
+  age_bin_years:
+    value: 1
+    unit: "years"
+    source: "design choice"
+  dcfc_bins:
+    value: 5
+    unit: "bins"
+    source: "design choice"
+  sample_rows:
+    value: 25
+    unit: "rows"
+    source: "CLAUDE.md §9 — the CSV sample is for eyeballing, not analysis"

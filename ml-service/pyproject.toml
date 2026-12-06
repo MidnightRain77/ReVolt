@@ -8,7 +8,11 @@ dependencies = [
     "pyyaml==6.0.4",
 ]
 
-# Not installed as a distribution yet; pytest's pythonpath finds the revolt_core
-# and app packages. Phase 2 adds FastAPI, the rest of the compute stack and a build backend.
-[tool.uv]
-package = false
+# Installed into the workspace venv as an editable package so `revolt_core` imports the same way
+# from pytest, from `simulator.generate_fleet` and (Phase 2) from the FastAPI app.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["revolt_core", "app"]
