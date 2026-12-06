@@ -1,0 +1,24 @@
+# Normalise line endings; keep binary data out of diff/merge tooling.
+* text=auto eol=lf
+
+*.py text diff=python
+*.java text diff=java
+*.ts text
+*.tsx text
+*.yml text
+*.yaml text
+Makefile text
+*.md text
+
+# Binary artefacts
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.mat binary
+*.parquet binary
+*.jar binary
+*.xlsx binary

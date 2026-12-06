@@ -1,0 +1,11 @@
+[project]
+name = "revolt-ml-service"
+version = "0.1.0"
+description = "ReVolt ml-service: stateless battery-intelligence compute (revolt_core library + FastAPI app)"
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+# Phase 0: not installed as a distribution yet; pytest's pythonpath finds the
+# revolt_core and app packages. Phase 2 adds FastAPI/Pydantic and a build backend.
+[tool.uv]
+package = false

@@ -1,0 +1,67 @@
+[project]
+name = "revolt"
+version = "0.1.0"
+description = "ReVolt — battery intelligence for EV trade-ins (monorepo workspace root)"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["ml-service", "simulator", "eval"]
+
+# ---------------------------------------------------------------------------
+# pytest — `make test` runs every Python test in the workspace.
+# Members are not installed packages in Phase 0; pythonpath makes the two
+# importable package roots explicit.
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+pythonpath = [".", "ml-service"]
+testpaths = ["ml-service/tests", "simulator/tests", "eval/tests"]
+addopts = "-q --strict-markers"
+
+# ---------------------------------------------------------------------------
+# ruff — fast linting (replaces flake8/isort in this repo).
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["data", "infra/k8s"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "SIM", "UP"]
+
+# ---------------------------------------------------------------------------
+# black — formatter (keep line length in sync with ruff).
+# ---------------------------------------------------------------------------
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+# ---------------------------------------------------------------------------
+# mypy — intentionally lenient for now (CLAUDE.md: "mypy (lenient)").
+# Tighten per-module in later phases once revolt_core has real types.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+files = ["ml-service", "simulator", "eval"]
+mypy_path = "ml-service"
+ignore_missing_imports = true
+disallow_untyped_defs = false
+check_untyped_defs = false
+warn_return_any = false
+warn_unused_ignores = false
+no_implicit_optional = false
+exclude = ['(^|/)(\.venv|build|dist)/']
+
+[dependency-groups]
+dev = [
+    "black==26.12.0",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+]

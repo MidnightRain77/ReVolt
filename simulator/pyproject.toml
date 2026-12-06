@@ -1,0 +1,11 @@
+[project]
+name = "revolt-simulator"
+version = "0.1.0"
+description = "ReVolt simulator: reproducible synthetic EV fleet, evidence and service-visit events"
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+# Scripts live directly in simulator/ (CLAUDE.md §4), so this member stays
+# non-package; tests import the module from the repo root via pytest's pythonpath.
+[tool.uv]
+package = false

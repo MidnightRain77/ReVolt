@@ -1,0 +1,67 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+
+# --- Freebuff project marker ---
+.freebuff/
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# --- Editors / IDE ---
+.vscode/
+.idea/
+*.swp
+*~
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Node / web ---
+node_modules/
+web/dist/
+web/.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Java / Maven ---
+gateway/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- Generated / licensed data (reproducible by seed; CLAUDE.md §4) ---
+data/raw/*
+!data/raw/.gitkeep
+data/synthetic/*
+!data/synthetic/.gitkeep
+ml-service/artifacts/*
+!ml-service/artifacts/.gitkeep
+
+# --- Evaluation outputs ---
+eval/report.md
+eval/charts/
+
+# --- Kubernetes / local tooling leftovers ---
+infra/k8s/**/secrets.yaml
+.kube/
+CLAUDE.md

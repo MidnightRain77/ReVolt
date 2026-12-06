@@ -1,0 +1,9 @@
+[project]
+name = "revolt-eval"
+version = "0.1.0"
+description = "ReVolt evaluation: accuracy, calibration and ROI report for the semi-final deck"
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+[tool.uv]
+package = false

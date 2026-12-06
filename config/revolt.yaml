@@ -1,0 +1,162 @@
+# ReVolt tunable constants — the single source of truth (CLAUDE.md §7.8, agent rule 2.3).
+#
+# Shape: every key is a mapping {value, unit, source}.
+#   value  — the number the algorithms use (never hard-code it in code).
+#   unit   — physical/statistical unit, or "-" when the value is a dimensionless factor.
+#   source — a citation, "assumption" (must be verified before a real deployment),
+#            or "design choice" (a deliberate product/engineering decision).
+#
+# Load this file once at startup, validate it against a Pydantic schema, and pass the
+# values down. The config hash goes into every appraisal for auditability (§13).
+
+capacity: # §7.1 — capacity estimate from charging sessions (Tier B)
+  min_delta_soc_pct:
+    value: 30
+    unit: "% SOC"
+    source: "assumption — below this ΔSOC the integration error dominates"
+  eta_ac:
+    value: 0.90
+    unit: "fraction (grid kWh to pack kWh)"
+    source: "assumption"
+  eta_dc:
+    value: 0.93
+    unit: "fraction (grid kWh to pack kWh)"
+    source: "assumption"
+  cold_threshold_c:
+    value: 5
+    unit: "°C"
+    source: "assumption — below this a session is flagged COLD_READINGS"
+  min_sessions:
+    value: 3
+    unit: "sessions"
+    source: "assumption — fewer sessions return no Tier B evidence"
+  sigma_b_floor:
+    value: 0.3
+    unit: "SoH points"
+    source: "assumption"
+
+prior: # §7.2 — physics prior (Tiers C + D)
+  r_base:
+    value: 1.5
+    unit: "% SoH / year"
+    source: "Geotab EV battery study, Jan 2026"
+  r_dcfc:
+    value: 1.5
+    unit: "% SoH / year"
+    source: "Geotab EV battery study, Jan 2026"
+  r_hot:
+    value: 0.4
+    unit: "% SoH / year"
+    source: "Geotab EV battery study, Jan 2026"
+  dcfc_heavy_share:
+    value: 0.4
+    unit: "fraction of sessions"
+    source: "assumption"
+  sigma_prior:
+    value: 3.0
+    unit: "SoH points"
+    source: "assumption"
+
+residual: # §7.3 — ML residual model (Tier C)
+  sigma_c_floor:
+    value: 1.0
+    unit: "SoH points"
+    source: "assumption"
+
+tierA: # §7.4 — measured / partner evidence and cell-imbalance test
+  sigma_obd:
+    value: 1.0
+    unit: "SoH points"
+    source: "assumption — BMS SoH is tighter than the ±5% regulatory display bound (UN GTR No. 22 / 40 CFR 86.1815-27)"
+  sigma_partner:
+    value: 2.0
+    unit: "SoH points"
+    source: "assumption"
+  bias_partner:
+    value: -2.0
+    unit: "SoH points"
+    source: "Lyteflo study (vendor research) — modelled scores read +6.2 pts optimistic; correction size is an assumption"
+  imbalance_z:
+    value: 3
+    unit: "z-score"
+    source: "design choice"
+  imbalance_min_mv:
+    value: 25
+    unit: "mV"
+    source: "assumption"
+  imbalance_sigma_mult:
+    value: 1.5
+    unit: "-"
+    source: "design choice"
+
+fusion: # §7.5 — inverse-variance fusion and exception handling
+  conflict_k:
+    value: 3
+    unit: "standard deviations"
+    source: "design choice"
+  z90:
+    value: 1.645
+    unit: "z-score"
+    source: "design choice — 90% normal quantile, Φ⁻¹(0.95) = 1.6449"
+
+timeline: # §7.6 — Kalman timeline and service-lane alerts
+  q_soh:
+    value: 0.05
+    unit: "SoH points² / year"
+    source: "assumption"
+  q_rate:
+    value: 0.02
+    unit: "(% SoH / year)² / year"
+    source: "assumption"
+  tau_warranty:
+    value: 0.20
+    unit: "probability"
+    source: "assumption"
+  acq_min_lcb:
+    value: 85
+    unit: "SoH points"
+    source: "design choice"
+  outlier_rate_gap:
+    value: 0.8
+    unit: "% SoH / year"
+    source: "assumption"
+
+offer: # §7.7 — risk-aware trade-in offer
+  k_usd_per_soh_pt:
+    value: 120
+    unit: "USD per SoH point"
+    source: "assumption — mock value, refit from synthetic listings in training"
+  reserve_horizon_months:
+    value: 12
+    unit: "months"
+    source: "design choice"
+  dep_year1:
+    value: 0.20
+    unit: "fraction of MSRP"
+    source: "assumption"
+  dep_annual:
+    value: 0.12
+    unit: "fraction per year"
+    source: "assumption"
+  miles_adj_per_mile:
+    value: 0.05
+    unit: "USD per excess mile"
+    source: "assumption"
+
+router: # §7.7 — disposition router (first match wins)
+  cpo_min_lcb:
+    value: 80
+    unit: "SoH points"
+    source: "design choice"
+  cpo_max_ci_half:
+    value: 2.5
+    unit: "SoH points"
+    source: "design choice"
+  wholesale_ci_half:
+    value: 3.0
+    unit: "SoH points"
+    source: "design choice"
+  wholesale_min_future_lcb:
+    value: 72
+    unit: "SoH points"
+    source: "design choice"

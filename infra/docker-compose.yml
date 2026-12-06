@@ -1,0 +1,171 @@
+# ReVolt local stack (CLAUDE.md §4, §15).
+#
+#   make up     -> postgres, redis, redpanda (healthy)
+#   make logs   -> follow logs
+#   docker compose -f infra/docker-compose.yml --env-file .env --profile tools up -d
+#               -> adds Redpanda Console on http://localhost:8080
+#
+# Every image is multi-arch and runs natively on linux/arm64 (Apple Silicon M2).
+# Phase 0 keeps the application services commented out; they are added in Phase 2+.
+
+name: revolt
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: revolt-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-revolt}
+      POSTGRES_USER: ${POSTGRES_USER:-revolt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-revolt}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - revolt
+
+  redis:
+    image: redis:7-alpine
+    container_name: revolt-redis
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "256mb",
+        "--maxmemory-policy",
+        "allkeys-lru",
+      ]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - revolt
+
+  redpanda:
+    # Kafka API. In-cluster clients use redpanda:9092; the host uses localhost:19092
+    # (port 9092 is deliberately not published, so no one advertises an unreachable broker).
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.1
+    container_name: revolt-redpanda
+    command:
+      - redpanda
+      - start
+      - --mode
+      - dev-container
+      - --smp
+      - "1"
+      - --memory
+      - 1G
+      - --overprovisioned
+      - --node-id
+      - "0"
+      - --kafka-addr
+      - INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19092
+      - --advertise-kafka-addr
+      - INTERNAL://redpanda:9092,EXTERNAL://localhost:19092
+    ports:
+      - "19092:19092"
+    volumes:
+      - redpandadata:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - revolt
+
+  # Optional UI: `--profile tools` (http://localhost:8080)
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v3.15.0
+    container_name: revolt-redpanda-console
+    profiles: ["tools"]
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    ports:
+      - "8080:8080"
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - revolt
+
+  # ---------------------------------------------------------------------------
+  # Phase 2+ placeholders (uncomment when the images exist)
+  # ---------------------------------------------------------------------------
+  # ml-service:
+  #   build:
+  #     context: ../ml-service
+  #     dockerfile: Dockerfile          # python:3.11-slim, multi-arch
+  #   container_name: revolt-ml-service
+  #   env_file: ../.env
+  #   environment:
+  #     CONFIG_PATH: /app/config/revolt.yaml
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     - redpanda
+  #   networks:
+  #     - revolt
+  #
+  # gateway:
+  #   build:
+  #     context: ../gateway
+  #     dockerfile: Dockerfile          # temurin 21 (arm64), JVM -Xmx512m
+  #   container_name: revolt-gateway
+  #   env_file: ../.env
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: docker
+  #     JAVA_TOOL_OPTIONS: -Xmx512m
+  #   ports:
+  #     - "8081:8080"
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     redpanda:
+  #       condition: service_healthy
+  #   networks:
+  #     - revolt
+  #
+  # web:
+  #   build:
+  #     context: ../web
+  #     dockerfile: Dockerfile          # node:20-alpine build + nginx:alpine serve
+  #   container_name: revolt-web
+  #   ports:
+  #     - "5173:80"
+  #   depends_on:
+  #     - gateway
+  #   networks:
+  #     - revolt
+
+volumes:
+  pgdata:
+  redisdata:
+  redpandadata:
+
+networks:
+  revolt:
+    driver: bridge
