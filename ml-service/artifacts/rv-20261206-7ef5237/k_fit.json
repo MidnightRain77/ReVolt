@@ -1,0 +1,84 @@
+{
+  "beta_per_soh_pt": 0.00442357,
+  "by_model": {
+    "bmw-i4": {
+      "beta_per_soh_pt": 0.00425569,
+      "k_usd_per_soh_pt": 150.9,
+      "listings": 354,
+      "mean_v_book_usd": 35458.08
+    },
+    "chevrolet-bolt-ev": {
+      "beta_per_soh_pt": 0.00447175,
+      "k_usd_per_soh_pt": 50.04,
+      "listings": 389,
+      "mean_v_book_usd": 11189.82
+    },
+    "ford-f-150-lightning": {
+      "beta_per_soh_pt": 0.00544429,
+      "k_usd_per_soh_pt": 219.39,
+      "listings": 350,
+      "mean_v_book_usd": 40297.56
+    },
+    "ford-mustang-mach-e": {
+      "beta_per_soh_pt": 0.00460898,
+      "k_usd_per_soh_pt": 124.78,
+      "listings": 347,
+      "mean_v_book_usd": 27073.64
+    },
+    "hyundai-ioniq-5": {
+      "beta_per_soh_pt": 0.0041504,
+      "k_usd_per_soh_pt": 114.74,
+      "listings": 352,
+      "mean_v_book_usd": 27646.04
+    },
+    "hyundai-kona-electric": {
+      "beta_per_soh_pt": 0.00391299,
+      "k_usd_per_soh_pt": 68.0,
+      "listings": 338,
+      "mean_v_book_usd": 17377.84
+    },
+    "kia-ev6": {
+      "beta_per_soh_pt": 0.00490008,
+      "k_usd_per_soh_pt": 139.66,
+      "listings": 371,
+      "mean_v_book_usd": 28501.0
+    },
+    "nissan-leaf": {
+      "beta_per_soh_pt": 0.00446651,
+      "k_usd_per_soh_pt": 58.82,
+      "listings": 377,
+      "mean_v_book_usd": 13170.17
+    },
+    "polestar-2": {
+      "beta_per_soh_pt": 0.0048284,
+      "k_usd_per_soh_pt": 130.79,
+      "listings": 395,
+      "mean_v_book_usd": 27088.36
+    },
+    "tesla-model-3": {
+      "beta_per_soh_pt": 0.00399092,
+      "k_usd_per_soh_pt": 76.99,
+      "listings": 342,
+      "mean_v_book_usd": 19290.52
+    },
+    "tesla-model-y": {
+      "beta_per_soh_pt": 0.00471697,
+      "k_usd_per_soh_pt": 122.47,
+      "listings": 408,
+      "mean_v_book_usd": 25962.68
+    },
+    "volkswagen-id-4": {
+      "beta_per_soh_pt": 0.00375258,
+      "k_usd_per_soh_pt": 87.78,
+      "listings": 352,
+      "mean_v_book_usd": 23392.91
+    }
+  },
+  "config_default_k_usd_per_soh_pt": 120.0,
+  "fitted_on": "predicted SoH_C vs cohort SoH_ref (no ground truth)",
+  "intercept_ratio": -8.858e-05,
+  "k_usd_per_soh_pt": 108.87,
+  "listings_used": 4375,
+  "mean_v_book_usd": 24610.78,
+  "min_gap_soh_pts": 0.2
+}

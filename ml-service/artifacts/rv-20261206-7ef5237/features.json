@@ -1,0 +1,43 @@
+{
+  "categorical_features": [
+    "chemistry",
+    "model"
+  ],
+  "categories": {
+    "chemistry": [
+      "LFP",
+      "NMC"
+    ],
+    "model": [
+      "bmw-i4",
+      "chevrolet-bolt-ev",
+      "ford-f-150-lightning",
+      "ford-mustang-mach-e",
+      "hyundai-ioniq-5",
+      "hyundai-kona-electric",
+      "kia-ev6",
+      "nissan-leaf",
+      "polestar-2",
+      "tesla-model-3",
+      "tesla-model-y",
+      "volkswagen-id-4"
+    ]
+  },
+  "created_at": "2026-12-06T20:20:27+00:00",
+  "feature_names": [
+    "age_years",
+    "odometer_miles",
+    "annual_miles",
+    "dcfc_share",
+    "climate_MILD",
+    "climate_HOT",
+    "climate_COLD",
+    "avg_parked_soc",
+    "chemistry",
+    "model"
+  ],
+  "lightgbm_version": "4.7.0",
+  "model_version": "rv-20261206-7ef5237",
+  "seed": 42,
+  "target": "true_soh - soh0 (SoH points), soh0 from revolt_core.prior"
+}

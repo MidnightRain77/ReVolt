@@ -162,3 +162,58 @@ jury. New decisions are appended with a date; superseded entries stay for histor
   the raw inverse-variance weights `1/σ²`, while §7.5 step 5 asks the API for `w_k / Σw`. The
   `Contribution` record exposes both: `precision` for the golden test, `weight` (summing to 1)
   for the UI.
+
+## 2026-12-06 — ML training: residual + quantiles, cohort refs and the k refit (§7.3, §7.7)
+
+- **The target is exactly `true_SoH − SoH_0` and the features are exactly §7.3's list.** `SoH_0`
+  comes from `revolt_core.prior.prior_soh`, not from a second implementation, so the model learns
+  only what the prior does not know. Climate is one-hot (`climate_MILD/HOT/COLD`) and the two
+  categoricals (`chemistry`, `model`) are pandas `category` columns, which LightGBM turns into the
+  integer codes the serving path reproduces from `features.json`.
+- **The split is 70/30 by `vehicle_id`, and the random search is scored inside the training
+  split.** 1,500 vehicles are held out and never seen by the search or the fit. Scoring 20 trials
+  (fixed seed 42) on the test split would turn the reported MAE into a tuned number; instead an
+  inner 20 % of the training vehicles picks the parameters, and the winner is refit on all 3,500.
+- **The quantile models reuse the point model's searched structure.** Only `objective` and `alpha`
+  change (0.05 / 0.95). Searching separately would triple the tuning budget for a band that is
+  already calibrated — the test coverage is 0.886 against the 0.90 nominal — and would make the
+  point and interval models disagree about which features matter.
+- **`k` is fitted on predicted `SoH_C`, not `true_SoH`.** The artefact has to be reproducible from
+  what the service can compute at sale time, so the regressor is our own estimate. That attenuates
+  the slope slightly (prediction error in `x` plus the simulator's listing noise): the recovery is
+  **$108.87/pt against the configured $120**, which the pipeline prints rather than hides. The
+  config value stays the documented default (§7.8); `k_fit.json` is the fitted override.
+- **`SoH_ref` uses predictions too, with a 20-vehicle floor.** Cells follow the simulator's own
+  grouping (`ev_model_id`, `floor(age_years)`); 11 of 78 cells fall below 20 vehicles and use the
+  model-level median instead, recorded per row in `cohort_ref.parquet`'s `source` column.
+- **Nothing was tuned to make coverage pass.** Empirical [q05, q95] coverage on the held-out split
+  is **0.886** (`[0.85, 0.95]` required), so `sigma_c_floor` stays at 1.0 and the quantile models
+  are as fitted. The floor is only a sanity bound for point predictions whose interval collapses,
+  not a calibration dial.
+- **Artefacts are committed, so the artefact tests fail rather than skip when one is missing.**
+  `make train` writes `ml-service/artifacts/<model_version>/` (273 KB) and `LATEST`; both are
+  tracked (see the next entry), so CI runs those eight tests instead of skipping them.
+
+## 2026-12-06 — Model artefacts are versioned, and CI serves them without retraining
+
+- **`ml-service/artifacts/` is tracked, one `rv-<YYYYMMDD>-<sha>/` bundle plus `LATEST`.** The
+  bundle is 273 KB: three LightGBM boosters as plain text, JSON metadata, an 8-byte-wide parquet
+  of cohort references and the SHAP chart. That is small enough to keep in git, and it is the
+  only way a fresh checkout can answer `residual.predict()` with no synthetic fleet, no
+  `make train` and no network. The serving path is the thing that ships, so the artefact it loads
+  belongs in the same commit as the code that reads it; `.gitignore` no longer hides the
+  directory.
+- **A retrain adds a directory and repoints `LATEST`, it never overwrites.** `model_version` is
+  `rv-<YYYYMMDD>-<short sha>`, so the bundle names the code that produced it and a served score
+  can be traced back to that commit. Both the new directory and the `LATEST` change go into one
+  commit, which is also what keeps a `features.json` schema change and the code reading it from
+  landing apart.
+- **The artefact tests now fail instead of skipping when the bundle is missing.** With the bundle
+  in git, a missing `LATEST` means a broken checkout, not a machine that has not trained yet, and
+  a skip would let a clone that cannot serve pass CI silently. `data/demo/demo_cars.json` gets the
+  same treatment: it is tracked, so its absence is a failure too.
+- **CI serves the committed bundle and never trains.** Training needs `data/synthetic/`
+  (gitignored, rebuilt from a seed) and the `train` dependency group; the Python job installs
+  runtime dependencies only. A dedicated step loads `LATEST`, scores the four tracked demo cars
+  and asserts finite `SoH_C`, `σ_C ≥ sigma_c_floor` and five SHAP contributions, so a schema drift
+  between `features.json` and `residual.feature_row` breaks the build rather than a request.

@@ -15,7 +15,7 @@ N ?= 5000
 SEED ?= 42
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs ps test lint fmt seed reset eval
+.PHONY: help up down logs ps test lint fmt seed reset eval train
 
 help: ## Show available targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -53,6 +53,9 @@ fmt: ## Auto-fix lint issues and format Python
 seed: ## Generate the synthetic fleet (N, SEED) and the four demo cars
 	$(UV) run python -m simulator.generate_fleet --n $(N) --seed $(SEED)
 	$(UV) run python -m simulator.demo
+
+train: ## Train the ML artefacts (residual + quantiles, cohort refs, k) into ml-service/artifacts/
+	cd ml-service && $(UV) run --group train python -m training.pipeline
 
 reset: ## TODO (Phase 1): wipe generated data and volumes, then re-create
 	@echo "reset: not implemented yet — Phase 1 (drop volumes pgdata/redisdata/redpandadata)."

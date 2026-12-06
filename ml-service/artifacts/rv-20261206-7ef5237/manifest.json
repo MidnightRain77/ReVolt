@@ -1,0 +1,17 @@
+{
+  "coverage": 0.886,
+  "files": [
+    "cohort_ref.parquet",
+    "features.json",
+    "k_fit.json",
+    "metrics.json",
+    "model_point.txt",
+    "model_q05.txt",
+    "model_q95.txt",
+    "shap_global.png"
+  ],
+  "k_usd_per_soh_pt": 108.87,
+  "model_version": "rv-20261206-7ef5237",
+  "prior_mae": 2.208430006666667,
+  "residual_mae": 0.8882569923318409
+}

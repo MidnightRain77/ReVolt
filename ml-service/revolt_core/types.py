@@ -30,6 +30,9 @@ __all__ = [
     "ObdSnapshot",
     "PartnerScore",
     "PriorEstimate",
+    "ResidualFacts",
+    "ResidualPrediction",
+    "ShapContribution",
     "Tier",
     "VehicleFacts",
 ]
@@ -155,6 +158,41 @@ class VehicleFacts(_Evidence):
         if self.pack_replaced_on is not None and self.pack_replaced_on < self.in_service_date:
             raise ValueError("pack_replaced_on cannot precede in_service_date")
         return self
+
+
+class ResidualFacts(_Evidence):
+    """The §7.3 model inputs for one vehicle: no evidence, no ground truth, just facts.
+
+    ``model`` is the catalogue id (``ev_model_id``, e.g. ``tesla-model-3``), which is also the
+    key the cohort table and the per-model ``k`` are grouped by. Fields the training set always
+    has are required, so the model can never see a silently-defaulted value.
+    """
+
+    age_years: float = Field(ge=0)
+    odometer_miles: float = Field(ge=0)
+    annual_miles: float = Field(ge=0)
+    dcfc_share: float = Field(ge=0, le=1)
+    climate_zone: ClimateZone
+    avg_parked_soc: float = Field(ge=0, le=100)
+    chemistry: str = Field(min_length=1)
+    model: str = Field(min_length=1)
+
+
+@dataclass(frozen=True, slots=True)
+class ShapContribution:
+    """One feature's signed effect on ``SoH_C``, in SoH points (§7.3 "Why this score")."""
+
+    feature: str
+    value: float
+    contribution: float
+
+
+class ResidualPrediction(NamedTuple):
+    """§7.3 output: ``SoH_C``, its σ, and the strongest signed contributions."""
+
+    soh_c: float
+    sigma_c: float
+    shap_top: tuple[ShapContribution, ...]
 
 
 class CapacityEstimate(NamedTuple):

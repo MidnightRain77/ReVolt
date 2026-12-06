@@ -54,8 +54,11 @@ data/raw/*
 !data/raw/.gitkeep
 data/synthetic/*
 !data/synthetic/.gitkeep
-ml-service/artifacts/*
-!ml-service/artifacts/.gitkeep
+
+# --- ML artefacts are versioned in the repo (docs/DECISIONS.md) ---
+# A fresh checkout must serve `residual.predict()` without `make train`: the 273 KB bundle is
+# the cost of that guarantee. Training writes a new `rv-<date>-<sha>/` directory and repoints
+# LATEST, so commit both together and never let code and model drift apart.
 
 # --- Evaluation outputs ---
 eval/report.md

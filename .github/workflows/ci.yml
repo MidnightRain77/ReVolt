@@ -19,8 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # setup-uv publishes exact tags only for v10 (v10.0.0 … v10.4.2); there is no floating
+      # `v10` ref, so `@v10` fails to resolve and the job dies before any step runs.
       - name: Install uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           python-version: "3.11"
@@ -39,6 +41,50 @@ jobs:
 
       - name: Tests (pytest)
         run: uv run pytest
+
+      # The model artefacts are committed, and this job never trains (no synthetic fleet, no
+      # `train` dependency group). Loading ``LATEST`` and scoring the tracked demo cars is what
+      # proves a fresh checkout can serve `residual.predict()`, and it fails loudly on a schema
+      # drift between `features.json` and `residual.feature_row` that a retrain would paper over.
+      - name: Serve predictions from the committed artefacts (no retraining)
+        working-directory: ml-service
+        run: |
+          uv run python - <<'PY'
+          import json
+          from datetime import date
+          from pathlib import Path
+
+          from revolt_core.config import load_config
+          from revolt_core.residual import load_model, predict
+          from revolt_core.types import ClimateZone, ResidualFacts
+
+          AS_OF = date(2026, 12, 1)
+          cars = json.loads(
+              Path("../data/demo/demo_cars.json").read_text(encoding="utf-8")
+          )["cars"]
+          model = load_model()
+          cfg = load_config()
+
+          for car in cars:
+              in_service = date.fromisoformat(str(car["in_service_date"]))
+              facts = ResidualFacts(
+                  age_years=(AS_OF - in_service).days / 365.25,
+                  odometer_miles=float(car["odometer_miles"]),
+                  annual_miles=float(car["annual_miles"]),
+                  dcfc_share=float(car["dcfc_share"]),
+                  climate_zone=ClimateZone(str(car["climate_zone"])),
+                  avg_parked_soc=float(car["avg_parked_soc"]),
+                  chemistry=str(car["chemistry"]),
+                  model=str(car["ev_model_id"]),
+              )
+              out = predict(facts, model=model, cfg=cfg)
+              assert 55.0 <= out.soh_c <= 100.0, (car["car_id"], out.soh_c)
+              assert out.sigma_c >= cfg.residual.sigma_c_floor, out.sigma_c
+              assert len(out.shap_top) == 5, out.shap_top
+              print(f"{car['car_id']}: SoH_C {out.soh_c:.2f} +/- {out.sigma_c:.2f}")
+
+          print(f"{len(cars)} demo cars served from {model.version}")
+          PY
 
   java:
     name: Java (gateway, skipped until gateway/pom.xml exists)
