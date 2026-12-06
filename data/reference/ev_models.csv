@@ -1,0 +1,13 @@
+id,make,model,year_from,year_to,usable_kwh,chemistry,warranty_years,warranty_miles,warranty_soh_floor_pct,msrp_usd,pack_replacement_cost_usd,source,verified
+tesla-model-3,Tesla,Model 3,2017,2025,60,LFP,8,120000,70,40000,12800,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+tesla-model-y,Tesla,Model Y,2020,2025,75,NMC,8,120000,70,48000,15500,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+chevrolet-bolt-ev,Chevrolet,Bolt EV,2017,2023,65,NMC,8,100000,70,27500,13700,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+nissan-leaf,Nissan,Leaf,2018,2025,40,NMC,8,100000,70,28000,9200,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+hyundai-ioniq-5,Hyundai,Ioniq 5,2022,2025,77.4,NMC,10,100000,70,45000,15932,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+kia-ev6,Kia,EV6,2022,2025,77.4,NMC,10,100000,70,46000,15932,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+ford-mustang-mach-e,Ford,Mustang Mach-E,2021,2025,91,NMC,8,100000,70,48000,18380,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+volkswagen-id-4,Volkswagen,ID.4,2021,2025,77,NMC,8,100000,70,40000,15860,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+ford-f-150-lightning,Ford,F-150 Lightning,2022,2025,131,NMC,8,100000,70,65000,25580,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+bmw-i4,BMW,i4,2022,2025,81.5,NMC,8,100000,70,57000,16670,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+hyundai-kona-electric,Hyundai,Kona Electric,2019,2025,64,NMC,10,100000,70,34000,13520,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false
+polestar-2,Polestar,2,2020,2025,78,NMC,8,100000,70,50000,16040,assumption — verify on OEM spec/warranty page; pack_replacement_cost = usable_kwh × 180 + 2000,false

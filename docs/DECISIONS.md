@@ -36,6 +36,21 @@ jury. New decisions are appended with a date; superseded entries stay for histor
   rounding); otherwise the text is discarded, the template is used and the event is logged.
   This is what makes "explains, never decides" enforceable rather than aspirational.
 
+## 2026-12-06 — Config loading and the EV catalogue
+
+- **`config/revolt.yaml` → Pydantic v2 models, one per §7.8 section.** Algorithms read plain
+  floats (`cfg.prior.r_base = 1.5`); the unit and the citation stay reachable
+  (`cfg.prior.source("r_base")`). Loading is `lru_cache`d per resolved path, and a missing file,
+  section or key, an unknown key, a non-numeric value or a constant with no `source` raises
+  `ConfigError` at startup — the config cannot half-load.
+- **`config_hash` = sha256 of the canonical YAML** (`yaml.safe_dump(sort_keys=True)`): comments,
+  key order and whitespace do not change it, any value or source does. That hash is what goes into
+  every appraisal for audit (§13).
+- **`data/reference/ev_models.csv` is a draft.** Every row is `verified=false` with
+  `source: assumption — verify on OEM spec/warranty page`, and `pack_replacement_cost_usd` uses the
+  documented estimate `usable_kwh × 180 + 2000` rather than a quote.
+  `python -m revolt_core.reference check` prints the table and the unverified count.
+
 ## 2026-12-06 — Integration surface
 
 - **Agent tools exposed twice:** REST (`/api/agent/tools`, OpenAPI) and an MCP server (Python
