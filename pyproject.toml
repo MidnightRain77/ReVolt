@@ -34,6 +34,11 @@ extend-exclude = ["data", "infra/k8s"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "SIM", "UP"]
 
+[tool.ruff.lint.per-file-ignores]
+# FastAPI's dependency injection is a call in the argument default; that is the framework's
+# documented pattern, not a mutable-default bug.
+"ml-service/app/routers/*.py" = ["B008"]
+
 # ---------------------------------------------------------------------------
 # black — formatter (keep line length in sync with ruff).
 # ---------------------------------------------------------------------------
@@ -60,6 +65,7 @@ exclude = ['(^|/)(\.venv|build|dist)/']
 [dependency-groups]
 dev = [
     "black==26.12.0",
+    "httpx>=0.29.0",
     "hypothesis==6.170.29",
     "mypy==2.4.1",
     "pytest==9.2.0",

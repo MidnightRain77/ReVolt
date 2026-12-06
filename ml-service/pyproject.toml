@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "ReVolt ml-service: stateless battery-intelligence compute (revolt_core library + FastAPI app)"
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "fastapi>=0.165.2",
     "lightgbm==4.7.0",
     "numpy==2.4.6",
     "pandas==3.1.2",
@@ -11,6 +12,7 @@ dependencies = [
     "pydantic==2.14.4",
     "pyyaml==6.0.4",
     "shap==0.51.0",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 # Training-only tooling: the trainer writes the SHAP chart; the serving path never imports it.

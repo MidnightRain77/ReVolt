@@ -1,12 +1,12 @@
 # ReVolt local stack (CLAUDE.md §4, §15).
 #
-#   make up     -> postgres, redis, redpanda (healthy)
+#   make up     -> postgres, redis, redpanda, ml-service, gateway (healthy)
 #   make logs   -> follow logs
 #   docker compose -f infra/docker-compose.yml --env-file .env --profile tools up -d
-#               -> adds Redpanda Console on http://localhost:8080
+#               -> adds Redpanda Console on http://localhost:8080 (gateway would clash; use
+#                  GATEWAY_PORT=8082 or skip the profile while demoing the gateway)
 #
 # Every image is multi-arch and runs natively on linux/arm64 (Apple Silicon M2).
-# Phase 0 keeps the application services commented out; they are added in Phase 2+.
 
 name: revolt
 
@@ -94,7 +94,7 @@ services:
     networks:
       - revolt
 
-  # Optional UI: `--profile tools` (http://localhost:8080)
+  # Optional UI: `--profile tools` (http://localhost:8081 to leave 8080 to the gateway)
   redpanda-console:
     image: docker.redpanda.com/redpandadata/console:v3.15.0
     container_name: revolt-redpanda-console
@@ -102,7 +102,7 @@ services:
     environment:
       KAFKA_BROKERS: redpanda:9092
     ports:
-      - "8080:8080"
+      - "8081:8080"
     depends_on:
       redpanda:
         condition: service_healthy
@@ -111,44 +111,65 @@ services:
       - revolt
 
   # ---------------------------------------------------------------------------
-  # Phase 2+ placeholders (uncomment when the images exist)
+  # Application services
   # ---------------------------------------------------------------------------
-  # ml-service:
-  #   build:
-  #     context: ../ml-service
-  #     dockerfile: Dockerfile          # python:3.11-slim, multi-arch
-  #   container_name: revolt-ml-service
-  #   env_file: ../.env
-  #   environment:
-  #     CONFIG_PATH: /app/config/revolt.yaml
-  #   ports:
-  #     - "8000:8000"
-  #   depends_on:
-  #     - redpanda
-  #   networks:
-  #     - revolt
-  #
-  # gateway:
-  #   build:
-  #     context: ../gateway
-  #     dockerfile: Dockerfile          # temurin 21 (arm64), JVM -Xmx512m
-  #   container_name: revolt-gateway
-  #   env_file: ../.env
-  #   environment:
-  #     SPRING_PROFILES_ACTIVE: docker
-  #     JAVA_TOOL_OPTIONS: -Xmx512m
-  #   ports:
-  #     - "8081:8080"
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     redis:
-  #       condition: service_healthy
-  #     redpanda:
-  #       condition: service_healthy
-  #   networks:
-  #     - revolt
-  #
+  ml-service:
+    # Stateless compute (CLAUDE.md §4). The build context is the repository root because the
+    # image ships config/revolt.yaml and the versioned model artefacts with the workspace venv.
+    build:
+      context: ..
+      dockerfile: ml-service/Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: revolt/ml-service:local
+    container_name: revolt-ml-service
+    env_file: ../.env
+    environment:
+      REVOLT_CONFIG: /app/config/revolt.yaml
+      ML_ARTIFACTS_DIR: /app/artifacts
+      ML_REQUEST_TIMEOUT_SECONDS: ${ML_REQUEST_TIMEOUT_SECONDS:-5}
+    ports:
+      # 8001 inside the network and on the host: http://localhost:8001/docs
+      - "8001:8001"
+    restart: unless-stopped
+    networks:
+      - revolt
+
+  gateway:
+    # Stateful API: auth/RBAC, vehicles, evidence, appraisals, certificates, audit (CLAUDE.md §4).
+    build:
+      context: ../gateway
+      dockerfile: Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: revolt/gateway:local
+    container_name: revolt-gateway
+    env_file: ../.env
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      JAVA_TOOL_OPTIONS: -Xmx512m
+      # In-cluster service names, overriding the host-oriented values in .env.
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      ML_SERVICE_URL: http://ml-service:8001
+    ports:
+      # http://localhost:8080/swagger-ui.html
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ml-service:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - revolt
+
+  # ---------------------------------------------------------------------------
+  # Phase 4+ placeholder
+  # ---------------------------------------------------------------------------
   # web:
   #   build:
   #     context: ../web

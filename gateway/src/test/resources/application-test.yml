@@ -1,0 +1,42 @@
+# Test profile. The datasource is injected by Testcontainers (AbstractIntegrationTest), so the
+# values below only matter if a test runs without the container — they point at nothing usable.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/revolt_test
+    username: revolt
+    password: revolt
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+revolt:
+  jwt:
+    # Dev/test-only secret; production reads JWT_SECRET from the environment.
+    secret: test-only-jwt-secret-0123456789abcdef
+    issuer: revolt-gateway
+    access-ttl: PT15M
+    refresh-ttl: P7D
+  security:
+    cors-allowed-origins: http://localhost:5173
+  rate-limit:
+    # High enough that functional tests never trip the limiter; the limiter itself is configured
+    # by the same properties and is covered by its own class in a later phase.
+    login-capacity: 1000
+    public-capacity: 1000
+    window: PT1M
+  seed:
+    admin-email: admin@test.local
+    admin-password: admin-password
+    manager-email: manager@test.local
+    manager-password: manager-password
+    appraiser-email: appraiser@test.local
+    appraiser-password: appraiser-password
+  demo-mode: true
+
+logging:
+  level:
+    root: WARN
+    com.revolt.gateway: INFO
+    org.hibernate.SQL: WARN

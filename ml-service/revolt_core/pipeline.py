@@ -167,6 +167,7 @@ def appraise(
     *,
     spec: VehicleSpec,
     model: ResidualModel | None = None,
+    prior_ml_override: EvidenceSource | None = None,
 ) -> AppraisalResult:
     """Run the whole §7 pipeline for one vehicle and return the appraisal record.
 
@@ -177,6 +178,9 @@ def appraise(
         artefacts: The loaded model bundle, cohort table and fitted ``k``.
         spec: Catalogue facts (usable kWh, MSRP, pack cost, warranty, annual miles).
         model: A pre-loaded residual bundle; loaded from ``artefacts`` otherwise.
+        prior_ml_override: Replace the prior+ML source with this explicit one (the API's
+            ``vocabulary``/pinned-model escape hatch); everything else is still derived from
+            the evidence. Used by the ml-service estimate endpoint and its golden tests.
 
     Returns:
         :class:`~revolt_core.types.AppraisalResult` with the fusion, flags, SHAP contributions,
@@ -207,7 +211,9 @@ def appraise(
 
     obd_snapshot = evidence.obd
     has_history = bool(sessions or obd_snapshot is not None or evidence.service_visits)
-    if has_history:
+    if prior_ml_override is not None:
+        prior_ml = prior_ml_override
+    elif has_history:
         prior_ml = EvidenceSource(
             name="prior_ml", tier=Tier.C, soh=residual.soh_c, sigma=residual.sigma_c
         )

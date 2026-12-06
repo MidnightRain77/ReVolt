@@ -1,8 +1,9 @@
 # infra/
 
 - `docker-compose.yml` — local stack: PostgreSQL 16, Redis 7, Redpanda (single node, dev mode,
-  Kafka API on 9092 in-cluster / 19092 on the host) and Redpanda Console under the `tools` profile.
-  Application services are commented placeholders until their images exist.
+  Kafka API on 9092 in-cluster / 19092 on the host), Redpanda Console under the `tools` profile,
+  and the ml-service on port 8001 (http://localhost:8001/docs). Gateway and web are still
+  commented placeholders until their images exist.
 - `k8s/` — (Stretch) manifests and HPA, added after the Should items.
 
 Every image must support `linux/arm64`; never hard-code `amd64`. Keep total compose memory under

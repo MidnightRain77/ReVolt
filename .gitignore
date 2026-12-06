@@ -43,6 +43,9 @@ npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# --- Local toolchain (JDK/Maven downloaded by the agent, not project deps) ---
+.tools/
+
 # --- Java / Maven ---
 gateway/target/
 *.class
