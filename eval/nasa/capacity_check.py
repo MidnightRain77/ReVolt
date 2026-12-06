@@ -43,6 +43,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from revolt_core.capacity import MAD_TO_SIGMA, OUTLIER_K  # noqa: E402
+from revolt_core.capacity import robust_median as _revolt_robust_median  # noqa: E402
 from revolt_core.config import load_config  # noqa: E402
 
 from eval.nasa.check_data import LABEL, manual_instructions  # noqa: E402
@@ -80,12 +82,7 @@ WINDOWS_PER_CYCLE = 8
 WINDOW_ATTEMPTS = 400
 MIN_WINDOW_SAMPLES = 5
 MIN_WINDOWS = 3
-
-MAD_OUTLIER_K = 3.0
-"""§7.1 outlier rule: keep sessions within 3 · 1.4826 · MAD of the median."""
-
-MAD_TO_SIGMA = 1.4826
-"""MAD → standard deviation for a normal distribution (1 / 0.6745)."""
+"""§7.1 ``min_sessions``: fewer usable windows than this means no estimate for the cycle."""
 
 PALETTE: dict[str, str] = {
     "navy": "#13202B",
@@ -151,20 +148,12 @@ def soc_from_voltage(voltage: np.ndarray, lookup: tuple[np.ndarray, np.ndarray])
 def robust_median(values: Sequence[float]) -> float | None:
     """§7.1 aggregation: median after dropping points beyond 3·1.4826·MAD.
 
-    TODO(phase 4): delegate to ``revolt_core.capacity.robust_median`` once that module exists,
-    so the evaluation and the shipped estimator cannot drift apart.
+    A thin wrapper over :func:`revolt_core.capacity.robust_median`, so this evaluation and the
+    shipped estimator run literally the same code — the point of the comparison is the
+    estimator, not a re-implementation of it. ``None`` when fewer than ``MIN_WINDOWS`` values
+    survive screening.
     """
-    data = np.asarray([value for value in values if np.isfinite(value)], dtype=float)
-    if data.size < MIN_WINDOWS:
-        return None
-
-    median = float(np.median(data))
-    mad = float(np.median(np.abs(data - median)))
-    if mad > 0.0:
-        keep = np.abs(data - median) <= MAD_OUTLIER_K * mad * MAD_TO_SIGMA
-        if int(keep.sum()) >= MIN_WINDOWS:
-            data = data[keep]
-    return float(np.median(data))
+    return _revolt_robust_median(values, min_sessions=MIN_WINDOWS)
 
 
 def estimate_cycle_capacity(
@@ -416,8 +405,8 @@ cells cycled at room temperature. Nothing here is synthetic.
 - Seed: `{seed}` (window sampling and BMS SOC noise are the only random inputs)
 - ΔSOC window: {config.capacity.min_delta_soc_pct:.0f}–{WINDOW_MAX_DELTA_SOC:.0f} %,
   SOC noise σ = {SOC_NOISE_SIGMA:.1f} point, {WINDOWS_PER_CYCLE} windows per cycle
-- Aggregation: median after dropping windows beyond {MAD_OUTLIER_K:.0f} · 1.4826 · MAD
-  (the §7.1 robust rule)
+- Aggregation: median after dropping windows beyond {OUTLIER_K:.0f} · {MAD_TO_SIGMA} · MAD
+  (the §7.1 robust rule, `revolt_core.capacity.robust_median`)
 
 ## Error against measured discharge capacity
 

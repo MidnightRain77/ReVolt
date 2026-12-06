@@ -25,8 +25,11 @@ jobs:
           enable-cache: true
           python-version: "3.11"
 
+      # --all-packages is required: the root is a non-package workspace, so a plain
+      # `uv sync` installs only the root's dev tools and leaves every member's runtime
+      # deps (pydantic, numpy, pandas, ...) out — pytest then dies at collection.
       - name: Install workspace (locked)
-        run: uv sync --frozen
+        run: uv sync --frozen --all-packages
 
       - name: Lint (ruff)
         run: uv run ruff check .

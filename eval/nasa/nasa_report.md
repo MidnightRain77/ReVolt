@@ -9,7 +9,7 @@ cells cycled at room temperature. Nothing here is synthetic.
 - ΔSOC window: 30–80 %,
   SOC noise σ = 1.0 point, 8 windows per cycle
 - Aggregation: median after dropping windows beyond 3 · 1.4826 · MAD
-  (the §7.1 robust rule)
+  (the §7.1 robust rule, `revolt_core.capacity.robust_median`)
 
 ## Error against measured discharge capacity
 

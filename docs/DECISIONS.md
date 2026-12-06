@@ -109,10 +109,13 @@ jury. New decisions are appended with a date; superseded entries stay for histor
 - **SOC comes from a voltage lookup built on the first charge cycle**, made monotone in voltage
   with a running max (a CC-CV charge sits at its top voltage while SOC keeps climbing). This is a
   proxy for a BMS SOCE reading, and the report says so in its limitations.
-- **The §7.1 aggregation is duplicated behind the same shape for now.** `robust_median` does
-  median-then-3·1.4826·MAD exactly like §7.1, with a TODO to delegate to
-  `revolt_core.capacity` once that module exists, so the evaluation cannot quietly diverge from
-  the shipped estimator.
+- **The §7.1 aggregation lives in one place.** `eval/nasa/capacity_check.robust_median` is now a
+  thin wrapper over `revolt_core.capacity.robust_median`, which is also what
+  `estimate_capacity` screens with, so the evaluation cannot diverge from the shipped estimator.
+  The one behavioural difference is the case the old copy papered over: if the MAD rule would
+  leave fewer than three windows the cycle now yields no estimate instead of falling back to the
+  median of everything. Re-running the report on the same seed changed no number (628 cycles,
+  MAE 0.2436 Ah) — that branch never fires on these cells.
 - **Tests build a tiny `cleaned_dataset/` in a temp directory** (`metadata.csv` plus
   `data/NNNNN.csv` per cycle, including the −4 A discharge spike some charge files open with),
   because 574 MB of CSVs cannot be committed. The fixture proves the loader, the estimator and
@@ -129,3 +132,33 @@ jury. New decisions are appended with a date; superseded entries stay for histor
   lookup from each cycle's own curve — the analogue of a BMS-reported SOC, which is what the
   vehicle case actually has — puts the same windows at 3.6 % MAPE overall. The report carries
   both numbers so the aggregate cannot be read as a clean validation.
+
+## 2026-12-06 — revolt_core: capacity, prior, Tier A and fusion (§7.1, §7.2, §7.4, §7.5)
+
+- **The four §7 formulas are implemented as written, and every constant is read from
+  `config/revolt.yaml`.** `capacity.estimate_capacity` follows the filter order the spec lists
+  (ΔSOC → cold → 3·1.4826·MAD → median), `prior.prior_soh` is `100 − r·t` with the DCFC and HOT
+  additions, and `fusion.fuse` keeps the highest-trust source under a conflict. No alternative
+  estimator and no hard-coded number: each module takes the loaded `ReVoltConfig`.
+- **The MAD filter runs before σ_B, so σ describes the sessions that survive it.** §7.1 says the
+  outlier rule applies "before the final median"; the spread is computed on the same kept set, so
+  the reported σ matches the estimate it belongs to. If the rule would leave fewer than
+  `min_sessions`, `estimate_capacity` returns `None` — the alternative (returning a σ over three
+  sessions with one just called an outlier) is not evidence worth fusing.
+- **Conflict is checked pairwise over every pair, not only across tiers.** §7.5 names A vs B vs C,
+  but two measurements that disagree are a conflict even at the same tier, so `find_conflict`
+  compares all pairs. Which source wins is still the tier rule: A > B > C/D, tightest σ first
+  inside a tier, then input order.
+- **The cell-imbalance test needs one cell to fail both conditions.** §7.4 reads "any |z_j| > 3 and
+  the deviation exceeds 25 mV"; both are applied to the same cell. A pack of near-identical cells
+  has a tiny spread, so a few millivolts already look like a z-score above 3 — the 25 mV floor is
+  what stops that from flagging every healthy pack. The z-score standardises with the population
+  std (ddof = 0), since the cells are the whole pack, not a sample of it.
+- **σ penalties arrive at `fuse` as multipliers.** §7.5 applies "penalties (cell imbalance
+  multiplier)" after fusion; the caller passes `[cfg.tierA.imbalance_sigma_mult]` when the flag is
+  set, so fusion never reaches back into the Tier A config and the CI widens by exactly the
+  configured factor.
+- **`contributions` carries both weight and precision.** §8 G3 quotes `[0.25, 2.637]`, which are
+  the raw inverse-variance weights `1/σ²`, while §7.5 step 5 asks the API for `w_k / Σw`. The
+  `Contribution` record exposes both: `precision` for the golden test, `weight` (summing to 1)
+  for the UI.
