@@ -798,6 +798,7 @@ dependencies = [
     { name = "lightgbm" },
     { name = "numpy" },
     { name = "pandas" },
+    { name = "pyarrow" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "shap" },
@@ -806,7 +807,6 @@ dependencies = [
 [package.dev-dependencies]
 train = [
     { name = "matplotlib" },
-    { name = "pyarrow" },
 ]
 
 [package.metadata]
@@ -814,16 +814,14 @@ requires-dist = [
     { name = "lightgbm", specifier = "==4.7.0" },
     { name = "numpy", specifier = "==2.4.6" },
     { name = "pandas", specifier = "==3.1.2" },
+    { name = "pyarrow", specifier = "==26.0.1" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pyyaml", specifier = "==6.0.4" },
     { name = "shap", specifier = "==0.51.0" },
 ]
 
 [package.metadata.requires-dev]
-train = [
-    { name = "matplotlib", specifier = "==3.11.2" },
-    { name = "pyarrow", specifier = "==26.0.1" },
-]
+train = [{ name = "matplotlib", specifier = "==3.11.2" }]
 
 [[package]]
 name = "revolt-simulator"

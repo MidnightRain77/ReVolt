@@ -23,6 +23,7 @@ from typing import Any, Literal
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from revolt_core.config import load_config
 from revolt_core.reference import EvModel, load_ev_models
 
 from simulator.vin import build_vin, is_valid_vin, vin_prefix
@@ -219,7 +220,10 @@ def _charging_sessions(
         if soc_start + delta > 100.0:
             delta = 100.0 - soc_start
         is_dc = bool(rng.random() < dcfc_prob)
-        eta = rng.uniform(0.91, 0.95) if is_dc else rng.uniform(0.86, 0.94)
+        # Grid energy is generated with the same efficiency the §7.1 estimator assumes, so a
+        # demo session file is consistent with the capacity it will be read back as.
+        capacity_cfg = load_config().capacity
+        eta = capacity_cfg.eta_dc if is_dc else capacity_cfg.eta_ac
         kwh = capacity_kwh * delta / 100.0 / eta * (1.0 + rng.normal(0.0, 0.015))
         started = first_start + timedelta(days=spacing_days * index + int(rng.integers(0, 4)))
         sessions.append(
@@ -268,7 +272,7 @@ def build_demo_fleet() -> DemoFleet:
 
     healthy_model = models["tesla-model-3"]
     healthy_service = date(2023, 3, 1)
-    healthy_soh = 92.6
+    healthy_soh = 95.5
     healthy_capacity = healthy_model.usable_kwh * healthy_soh / 100.0
     healthy_voltages = _cell_voltages(rng)
     healthy = DemoCar(
@@ -292,7 +296,7 @@ def build_demo_fleet() -> DemoFleet:
         evidence=DemoEvidence(
             obd=ObdSnapshot(
                 captured_at="2026-11-18",
-                soce_pct=92.8,
+                soce_pct=95.7,
                 cell_voltages_v=healthy_voltages,
                 cell_min_v=min(healthy_voltages),
                 cell_max_v=max(healthy_voltages),

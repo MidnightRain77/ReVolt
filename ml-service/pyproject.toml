@@ -7,17 +7,17 @@ dependencies = [
     "lightgbm==4.7.0",
     "numpy==2.4.6",
     "pandas==3.1.2",
+    "pyarrow==26.0.1",
     "pydantic==2.14.4",
     "pyyaml==6.0.4",
     "shap==0.51.0",
 ]
 
-# Training-only tooling: the trainer writes cohort_ref.parquet and the SHAP chart, but the
-# serving path (`revolt_core.residual`) never imports these. Run with `uv run --group train`.
+# Training-only tooling: the trainer writes the SHAP chart; the serving path never imports it.
+# `pipeline.load_artefacts` reads cohort_ref.parquet, which is why pyarrow is a runtime dependency.
 [dependency-groups]
 train = [
     "matplotlib==3.11.2",
-    "pyarrow==26.0.1",
 ]
 
 # Installed into the workspace venv as an editable package so `revolt_core` imports the same way

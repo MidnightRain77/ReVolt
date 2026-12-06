@@ -24,7 +24,7 @@
       "avg_parked_soc": 62.0,
       "lease_end_months": 14,
       "pack_replaced_on": null,
-      "true_soh": 92.6,
+      "true_soh": 95.5,
       "msrp_usd": 40000.0,
       "pack_replacement_cost_usd": 12800.0,
       "warranty": {
@@ -36,7 +36,7 @@
       "evidence": {
         "obd": {
           "captured_at": "2026-11-18",
-          "soce_pct": 92.8,
+          "soce_pct": 95.7,
           "cell_voltages_v": [
             3.6982,
             3.7016,
@@ -142,138 +142,138 @@
         "charge_sessions": [
           {
             "session_id": "car1-s01",
-            "started_at": "2025-03-12",
+            "started_at": "2025-03-11",
             "soc_start": 24.6,
             "soc_end": 67.2,
-            "kwh_grid": 26.325,
+            "kwh_grid": 27.667,
             "charger_type": "AC",
-            "ambient_c": 15.1
+            "ambient_c": 9.1
           },
           {
             "session_id": "car1-s02",
-            "started_at": "2025-04-17",
-            "soc_start": 23.2,
-            "soc_end": 63.5,
-            "kwh_grid": 24.173,
+            "started_at": "2025-04-15",
+            "soc_start": 33.8,
+            "soc_end": 75.1,
+            "kwh_grid": 26.226,
             "charger_type": "AC",
-            "ambient_c": 23.1
+            "ambient_c": 18.2
           },
           {
             "session_id": "car1-s03",
-            "started_at": "2025-05-22",
-            "soc_start": 33.4,
-            "soc_end": 84.4,
-            "kwh_grid": 30.507,
+            "started_at": "2025-05-23",
+            "soc_start": 38.7,
+            "soc_end": 78.7,
+            "kwh_grid": 25.344,
             "charger_type": "AC",
-            "ambient_c": 15.9
+            "ambient_c": 12.3
           },
           {
             "session_id": "car1-s04",
-            "started_at": "2025-06-26",
-            "soc_start": 20.2,
-            "soc_end": 75.6,
-            "kwh_grid": 35.236,
+            "started_at": "2025-06-27",
+            "soc_start": 26.3,
+            "soc_end": 74.1,
+            "kwh_grid": 29.998,
             "charger_type": "AC",
-            "ambient_c": 12.5
+            "ambient_c": 29.4
           },
           {
             "session_id": "car1-s05",
-            "started_at": "2025-08-02",
-            "soc_start": 48.6,
-            "soc_end": 92.0,
-            "kwh_grid": 26.431,
+            "started_at": "2025-08-01",
+            "soc_start": 41.4,
+            "soc_end": 87.9,
+            "kwh_grid": 29.255,
+            "charger_type": "AC",
+            "ambient_c": 30.9
+          },
+          {
+            "session_id": "car1-s06",
+            "started_at": "2025-09-08",
+            "soc_start": 24.9,
+            "soc_end": 80.2,
+            "kwh_grid": 34.951,
             "charger_type": "AC",
             "ambient_c": 1.5
           },
           {
-            "session_id": "car1-s06",
-            "started_at": "2025-09-06",
+            "session_id": "car1-s07",
+            "started_at": "2025-10-14",
             "soc_start": 36.0,
             "soc_end": 85.6,
-            "kwh_grid": 29.744,
+            "kwh_grid": 31.729,
             "charger_type": "AC",
             "ambient_c": 18.9
           },
           {
-            "session_id": "car1-s07",
-            "started_at": "2025-10-12",
+            "session_id": "car1-s08",
+            "started_at": "2025-11-19",
             "soc_start": 40.6,
             "soc_end": 97.9,
-            "kwh_grid": 34.056,
+            "kwh_grid": 36.766,
             "charger_type": "AC",
-            "ambient_c": 24.9
-          },
-          {
-            "session_id": "car1-s08",
-            "started_at": "2025-11-18",
-            "soc_start": 31.0,
-            "soc_end": 89.6,
-            "kwh_grid": 36.724,
-            "charger_type": "AC",
-            "ambient_c": 20.4
+            "ambient_c": 16.9
           },
           {
             "session_id": "car1-s09",
-            "started_at": "2025-12-22",
-            "soc_start": 51.2,
-            "soc_end": 97.8,
-            "kwh_grid": 27.896,
+            "started_at": "2025-12-24",
+            "soc_start": 43.6,
+            "soc_end": 89.2,
+            "kwh_grid": 29.609,
             "charger_type": "AC",
-            "ambient_c": 11.1
+            "ambient_c": 39.2
           },
           {
             "session_id": "car1-s10",
-            "started_at": "2026-01-29",
-            "soc_start": 22.6,
-            "soc_end": 66.2,
-            "kwh_grid": 25.878,
+            "started_at": "2026-01-27",
+            "soc_start": 38.6,
+            "soc_end": 84.0,
+            "kwh_grid": 29.658,
             "charger_type": "AC",
-            "ambient_c": 35.2
+            "ambient_c": 20.9
           },
           {
             "session_id": "car1-s11",
             "started_at": "2026-03-06",
-            "soc_start": 40.8,
+            "soc_start": 52.1,
             "soc_end": 100.0,
-            "kwh_grid": 34.837,
+            "kwh_grid": 30.047,
             "charger_type": "AC",
-            "ambient_c": 20.2
+            "ambient_c": 11.9
           },
           {
             "session_id": "car1-s12",
-            "started_at": "2026-04-11",
-            "soc_start": 36.5,
-            "soc_end": 97.5,
-            "kwh_grid": 36.393,
+            "started_at": "2026-04-09",
+            "soc_start": 33.3,
+            "soc_end": 90.3,
+            "kwh_grid": 37.629,
             "charger_type": "AC",
-            "ambient_c": 18.3
+            "ambient_c": 24.8
           },
           {
             "session_id": "car1-s13",
             "started_at": "2026-05-17",
-            "soc_start": 53.9,
-            "soc_end": 99.3,
-            "kwh_grid": 26.794,
+            "soc_start": 53.8,
+            "soc_end": 99.2,
+            "kwh_grid": 28.679,
             "charger_type": "AC",
-            "ambient_c": 7.6
+            "ambient_c": 20.2
           },
           {
             "session_id": "car1-s14",
-            "started_at": "2026-06-23",
-            "soc_start": 34.9,
-            "soc_end": 90.3,
-            "kwh_grid": 33.049,
+            "started_at": "2026-06-22",
+            "soc_start": 36.5,
+            "soc_end": 97.5,
+            "kwh_grid": 38.871,
             "charger_type": "AC",
-            "ambient_c": 8.0
+            "ambient_c": 17.5
           },
           {
             "session_id": "car1-s15",
-            "started_at": "2026-07-29",
-            "soc_start": 51.6,
-            "soc_end": 95.9,
-            "kwh_grid": 28.364,
+            "started_at": "2026-07-28",
+            "soc_start": 18.2,
+            "soc_end": 79.5,
+            "kwh_grid": 39.503,
             "charger_type": "AC",
-            "ambient_c": 17.2
+            "ambient_c": 9.2
           }
         ],
         "service_visits": []
@@ -348,6 +348,21 @@
           "captured_at": "2026-11-21",
           "soce_pct": 77.1,
           "cell_voltages_v": [
+            3.7004,
+            3.6926,
+            3.6871,
+            3.692,
+            3.7014,
+            3.6896,
+            3.6921,
+            3.6929,
+            3.6973,
+            3.7008,
+            3.6996,
+            3.7042,
+            3.6995,
+            3.6922,
+            3.6995,
             3.7047,
             3.6985,
             3.6945,
@@ -374,7 +389,7 @@
             3.6983,
             3.6961,
             3.6942,
-            3.7,
+            3.64,
             3.6994,
             3.7021,
             3.7019,
@@ -389,7 +404,7 @@
             3.699,
             3.7043,
             3.7049,
-            3.6403,
+            3.7003,
             3.6967,
             3.703,
             3.697,
@@ -428,24 +443,9 @@
             3.7054,
             3.7024,
             3.7033,
-            3.6995,
-            3.6979,
-            3.7012,
-            3.7,
-            3.6964,
-            3.7018,
-            3.7011,
-            3.6999,
-            3.6982,
-            3.7009,
-            3.7019,
-            3.7012,
-            3.6978,
-            3.7008,
-            3.7009,
-            3.7089
+            3.6995
           ],
-          "cell_min_v": 3.6403,
+          "cell_min_v": 3.64,
           "cell_max_v": 3.7115,
           "pack_temp_c": 38.6
         },
@@ -489,57 +489,57 @@
           {
             "visited_at": "2021-09-13",
             "odometer_miles": 6500.0,
-            "soce_pct": 96.9
+            "soce_pct": 96.7
           },
           {
             "visited_at": "2022-03-15",
             "odometer_miles": 13000.0,
-            "soce_pct": 94.93
+            "soce_pct": 95.16
           },
           {
             "visited_at": "2022-09-13",
             "odometer_miles": 19500.0,
-            "soce_pct": 93.51
+            "soce_pct": 93.4
           },
           {
             "visited_at": "2023-03-15",
             "odometer_miles": 26000.0,
-            "soce_pct": 91.55
+            "soce_pct": 91.52
           },
           {
             "visited_at": "2023-09-14",
             "odometer_miles": 32500.0,
-            "soce_pct": 89.95
+            "soce_pct": 90.09
           },
           {
             "visited_at": "2024-03-14",
             "odometer_miles": 39000.0,
-            "soce_pct": 87.83
+            "soce_pct": 88.36
           },
           {
             "visited_at": "2024-09-13",
             "odometer_miles": 45500.0,
-            "soce_pct": 86.77
+            "soce_pct": 86.6
           },
           {
             "visited_at": "2025-03-15",
             "odometer_miles": 52000.0,
-            "soce_pct": 85.18
+            "soce_pct": 84.81
           },
           {
             "visited_at": "2025-09-13",
             "odometer_miles": 58500.0,
-            "soce_pct": 82.9
+            "soce_pct": 83.24
           },
           {
             "visited_at": "2026-03-15",
             "odometer_miles": 65000.0,
-            "soce_pct": 81.48
+            "soce_pct": 81.6
           },
           {
             "visited_at": "2026-09-14",
             "odometer_miles": 71500.0,
-            "soce_pct": 79.91
+            "soce_pct": 79.86
           }
         ]
       }

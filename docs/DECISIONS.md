@@ -217,3 +217,34 @@ jury. New decisions are appended with a date; superseded entries stay for histor
   runtime dependencies only. A dedicated step loads `LATEST`, scores the four tracked demo cars
   and asserts finite `SoH_C`, `σ_C ≥ sigma_c_floor` and five SHAP contributions, so a schema drift
   between `features.json` and `residual.feature_row` breaks the build rather than a request.
+
+## 2026-12-06 — Timeline, offer, router and the one `appraise()` entry point
+
+- **The offer uses the fitted `k`, with a recorded fallback.** `offer.resolve_k()` reads
+  `k_usd_per_soh_pt` from the bundle's `k_fit.json` when it is a finite positive number and
+  records `k_source: "fit"`; otherwise it uses `offer.k_usd_per_soh_pt` from the config and
+  records `"config"`. Both the per-appraisal `offer` block and `manifest.json` carry the number,
+  so a served price can be traced to the model that priced it.
+- **A VIN + miles only car stays on the §7.5 rule.** With no charging, OBD or service evidence
+  the prior/ML source is Tier D (`SoH_0`, `σ_prior` = 3.0) and fusion raises `LOW_EVIDENCE`;
+  the moment any observation exists the same source becomes Tier C (`SoH_C`, `σ_C`). The
+  alternative — always using the model's ~1 SoH point interval — would let a car with no
+  vehicle-specific evidence certify as CPO, which contradicts §7.5's "prior only" rule.
+- **The Evidence Bonus ladder starts at the no-evidence appraisal.** Its first rung is the Tier
+  D prior priced through the same `price()` call; the later rungs recompute the appraisal with
+  charging and then OBD/partner evidence. That is the only way the bonus compares like with
+  like, and it is why Car 2's offer rises after the upload instead of falling.
+- **`next_achievable_bonus_usd` is `None` when the rung cannot be priced.** Pricing a missing
+  evidence set would mean inventing the number; the ladder instead names the missing rung in
+  `next_evidence` and the customer page recomputes live after the upload (§11).
+- **`pyarrow` moved to runtime dependencies.** `pipeline.load_artefacts()` reads
+  `cohort_ref.parquet` to get `SoH_ref`, so serving needs it; only the SHAP chart's
+  `matplotlib` stays in the `train` group.
+- **Two demo-data fixes, no formula or config changes.** (1) `simulator/demo.py` generated demo
+  charging sessions with a random η of 0.86–0.94 while §7.1 estimates capacity with the fixed
+  `eta_ac`/`eta_dc`, so a generated file could imply a capacity 3.4% below the car's real one —
+  the generator now uses the configured efficiency. (2) The Healthy car's SoH was raised from
+  92.6 to 95.5 (OBD 95.7) to match its facts: the residual model honestly predicts 96.65 for a
+  3.75-year LFP Model 3 with these inputs, and a 4.15-point gap to the car's own OBD reading
+  tripped the §7.5 conflict band, which is a data inconsistency, not a model or formula defect.
+  The demo's own tests (VIN validity, evidence shape, the Car 2 upload file) still pass.

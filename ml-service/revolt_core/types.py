@@ -18,23 +18,36 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 __all__ = [
     "CLIMATE_HOT",
+    "Alert",
+    "AppraisalEvidence",
+    "AppraisalResult",
     "CapacityEstimate",
     "ChargeSession",
     "ChargerType",
     "ClimateZone",
     "Contribution",
     "EvidenceSource",
+    "EvidenceLadder",
     "Flag",
+    "ForecastPoint",
     "FusionResult",
+    "LadderStep",
+    "OfferBreakdown",
     "ImbalanceReport",
     "ObdSnapshot",
     "PartnerScore",
     "PriorEstimate",
     "ResidualFacts",
     "ResidualPrediction",
+    "Route",
+    "RouteDecision",
+    "ServiceVisit",
     "ShapContribution",
     "Tier",
+    "TimelineAlert",
     "VehicleFacts",
+    "VehicleSpec",
+    "WarrantyInfo",
 ]
 
 CLIMATE_HOT = "HOT"
@@ -67,6 +80,24 @@ class ChargerType(StrEnum):
 
     AC = "AC"
     DC = "DC"
+
+
+class Alert(StrEnum):
+    """Service-lane alerts (§7.6) plus the conflict review §7.5 asks for."""
+
+    CONFLICT_REVIEW = "CONFLICT_REVIEW"
+    WARRANTY_WINDOW = "WARRANTY_WINDOW"
+    ACQUISITION_SIGNAL = "ACQUISITION_SIGNAL"
+    AGEING_OUTLIER = "AGEING_OUTLIER"
+
+
+class Route(StrEnum):
+    """Disposition route (§7.7, first match wins)."""
+
+    CPO = "CPO"
+    SECOND_LIFE = "SECOND_LIFE"
+    WHOLESALE = "WHOLESALE"
+    RETAIL = "RETAIL"
 
 
 class Flag(StrEnum):
@@ -118,6 +149,8 @@ class ChargeSession(_Evidence):
     kwh_grid: float = Field(gt=0)
     charger_type: ChargerType
     ambient_c: float | None = None
+    started_at: date | None = None
+    """When the session happened, so sessions before a pack replacement can be dropped."""
 
 
 class ObdSnapshot(_Evidence):
@@ -176,6 +209,156 @@ class ResidualFacts(_Evidence):
     avg_parked_soc: float = Field(ge=0, le=100)
     chemistry: str = Field(min_length=1)
     model: str = Field(min_length=1)
+
+
+@dataclass(frozen=True, slots=True)
+class WarrantyInfo:
+    """One vehicle's warranty terms plus the date the appraisal is made for (§7.6, §7.7).
+
+    ``as_of`` lives here so every warranty decision (remaining term, coverage at resale) is
+    read from one object and the pipeline never has to thread a second date around.
+    """
+
+    years: int
+    miles: float
+    soh_floor_pct: float
+    ends_on: date
+    as_of: date
+
+    def years_remaining(self) -> float:
+        """Warranty years left from ``as_of``, floored at 0.0."""
+        return max((self.ends_on - self.as_of).days / 365.25, 0.0)
+
+    def miles_remaining(self, odometer_miles: float) -> float:
+        """Warranty miles left, floored at 0.0."""
+        return max(self.miles - odometer_miles, 0.0)
+
+    def covers(self, when: date) -> bool:
+        """``True`` when the warranty still covers ``when`` (§7.7 coverage = 1)."""
+        return when <= self.ends_on
+
+
+@dataclass(frozen=True, slots=True)
+class ServiceVisit:
+    """One service-lane read (§7.6): a BMS SoH measurement with its date and odometer."""
+
+    visited_at: date
+    soce_pct: float
+    odometer_miles: float
+
+
+@dataclass(frozen=True, slots=True)
+class AppraisalEvidence:
+    """All evidence a caller has for one vehicle; any field may be empty."""
+
+    obd: ObdSnapshot | None = None
+    charge_sessions: tuple[ChargeSession, ...] = ()
+    service_visits: tuple[ServiceVisit, ...] = ()
+    partner: PartnerScore | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class VehicleSpec:
+    """Catalogue facts the appraisal needs beyond :class:`VehicleFacts` (CLAUDE.md §6)."""
+
+    ev_model_id: str
+    chemistry: str
+    usable_kwh: float
+    msrp_usd: float
+    pack_replacement_cost_usd: float
+    warranty: WarrantyInfo
+    annual_miles: float
+    dcfc_share: float
+    avg_parked_soc: float
+    lease_end_months: int | None = None
+    recall_open: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ForecastPoint:
+    """One point of the §7.6 forecast curve: years from ``as_of``, mean and σ of SoH."""
+
+    t_years: float
+    mean: float
+    sigma: float
+
+
+@dataclass(frozen=True, slots=True)
+class OfferBreakdown:
+    """The §7.7 offer waterfall, every line in USD.
+
+    ``k_source`` says whether the fitted ``k_fit.json`` value ("fit") or the documented config
+    default ("config") priced this offer, so the API can report it.
+    """
+
+    v_book_usd: float
+    battery_adj_usd: float
+    reserve_usd: float
+    offer_usd: float
+    k_usd_per_soh_pt: float
+    k_source: str
+    soh_ref: float
+    lcb: float
+    p_below_floor: float
+    coverage: float
+
+
+@dataclass(frozen=True, slots=True)
+class LadderStep:
+    """One rung of the Evidence Bonus ladder (§7.7)."""
+
+    name: str
+    label: str
+    available: bool
+    offer: OfferBreakdown | None = None
+    bonus_usd: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceLadder:
+    """The ladder plus the current Evidence Bonus and what would unlock the next rung."""
+
+    steps: tuple[LadderStep, ...] = ()
+    evidence_bonus_usd: float = 0.0
+    next_evidence: str | None = None
+    next_achievable_bonus_usd: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RouteDecision:
+    """Disposition plus the human-readable reasons for the first matching rule."""
+
+    route: Route
+    reasons: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TimelineAlert:
+    """A service-lane alert (§7.6) with the number that triggered it."""
+
+    kind: Alert
+    message: str
+    value: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AppraisalResult:
+    """Everything the API and the evaluation need for one vehicle (§7.6, §7.7, §11)."""
+
+    fusion: FusionResult
+    flags: tuple[Flag, ...]
+    shap_top: tuple[ShapContribution, ...]
+    soh_c: float
+    sigma_c: float
+    forecast: tuple[ForecastPoint, ...]
+    warranty: WarrantyInfo
+    p_below_floor: float
+    offer: OfferBreakdown
+    ladder: EvidenceLadder
+    route: RouteDecision
+    alerts: tuple[TimelineAlert, ...]
+    model_version: str
+    config_hash: str
 
 
 @dataclass(frozen=True, slots=True)
