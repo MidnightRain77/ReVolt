@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "label": "NASA PCoE Battery Data Set (Saha & Goebel 2007), via Kaggle CSV conversion (patrickfleith)",
+  "citation": "B. Saha and K. Goebel (2007), Battery Data Set, NASA Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA",
+  "conversion": {
+    "source": "Kaggle: NASA Battery Dataset (patrickfleith)",
+    "url": "https://www.kaggle.com/datasets/patrickfleith/nasa-battery-dataset",
+    "note": "CSV re-export of the NASA PCoE .mat files. Capacity is recomputed from each cycle's current trace, so it can differ from NASA's stored Capacity in the last digits. Not an official NASA download."
+  },
+  "dataset_dir": "data\\raw\\nasa_pcoe\\kaggle\\cleaned_dataset",
+  "checked_at": "2026-12-06T18:53:17Z",
+  "metadata": {
+    "file": "metadata.csv",
+    "rows": 7565,
+    "bytes": 849571,
+    "sha256": "182fcf36be0899db30ec0f7b04ed32e11fdf1cbd308241b22ea2a2722f5bc4f8"
+  },
+  "cycle_files": 7565,
+  "cycles_by_type": {
+    "charge": 2815,
+    "discharge": 2794,
+    "impedance": 1956
+  },
+  "cells": {
+    "B0005": {
+      "impedance": 278,
+      "charge": 170,
+      "discharge": 168
+    },
+    "B0006": {
+      "impedance": 278,
+      "charge": 170,
+      "discharge": 168
+    },
+    "B0007": {
+      "impedance": 278,
+      "charge": 170,
+      "discharge": 168
+    },
+    "B0018": {
+      "charge": 134,
+      "discharge": 132,
+      "impedance": 53
+    }
+  }
+}

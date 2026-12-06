@@ -88,3 +88,44 @@ jury. New decisions are appended with a date; superseded entries stay for histor
 - **Four demo cars, not three:** §11 lists three scenarios; the fourth ("Fast ager", an ID.4 with
   a six-monthly service history ageing ~3.4 %/yr and ~2.3 years of warranty left) exists to demo
   the warranty-window alert that the three originals never trigger.
+
+## 2026-12-06 — Validating capacity-from-charging on real NASA cells
+
+- **A manual local CSV copy, and no download code at all.** NASA's own links are dead (the S3
+  bucket behind the PCoE repository returns 403 for every key; the data.nasa.gov record reports
+  "This dataset has no data"), so Phase 03 reads the public Kaggle CSV conversion by
+  patrickfleith, placed by hand at `data/raw/nasa_pcoe/kaggle/cleaned_dataset/`. The label,
+  applied everywhere, is *NASA PCoE Battery Data Set (Saha & Goebel 2007), via Kaggle CSV
+  conversion (patrickfleith)* — never "an official NASA download". `eval.nasa.check_data`
+  replaces the old downloader: it verifies the copy, writes a manifest (rows, cycle counts,
+  SHA-256 of `metadata.csv`) to `data/raw/nasa_pcoe/MANIFEST.json` and to the committed
+  `eval/nasa/manifest.json`, and exits 2 with the manual instructions when the copy is missing.
+  The hash is what keeps the provenance checkable now that the bytes come from a third party.
+- **Partial charges are dropped in the loader, not in the estimator.** The conversion opens each
+  cell with a top-off (B0005: 0.78 Ah against a full 1.88 Ah) that the `.mat` files do not
+  contain. Left in, that fragment becomes the calibration cycle and MAPE goes from 17 % to 50 %.
+  `load_kaggle` drops any charge that moves less than half the cell's largest charge, so
+  `capacity_check` keeps its untouched `charge_cycles[0]` calibration rule.
+- **SOC comes from a voltage lookup built on the first charge cycle**, made monotone in voltage
+  with a running max (a CC-CV charge sits at its top voltage while SOC keeps climbing). This is a
+  proxy for a BMS SOCE reading, and the report says so in its limitations.
+- **The §7.1 aggregation is duplicated behind the same shape for now.** `robust_median` does
+  median-then-3·1.4826·MAD exactly like §7.1, with a TODO to delegate to
+  `revolt_core.capacity` once that module exists, so the evaluation cannot quietly diverge from
+  the shipped estimator.
+- **Tests build a tiny `cleaned_dataset/` in a temp directory** (`metadata.csv` plus
+  `data/NNNNN.csv` per cycle, including the −4 A discharge spike some charge files open with),
+  because 574 MB of CSVs cannot be committed. The fixture proves the loader, the estimator and
+  the manifest writer; it is never presented as real data.
+- **Only rows with current > 0 feed the estimator.** Every charge file starts with a short
+  negative-current lead-in (B0005's first charge opens with a −4 A spike) before the charger
+  takes over; those rows would enter the voltage→SOC lookup at ~4.0 V before the charge begins
+  and shift the mapping. Keeping them changes all 632 matched cycle estimates, by 0.035 Ah on
+  average and 0.28 Ah at worst; the spurious charge is ~0.001 Ah, so this is a lookup effect,
+  not an integration one — but it is measurable, not cosmetic.
+- **The frozen lookup is the dominant error, and the report says so.** Capacity is inferred from
+  a voltage→SOC curve built on each cell's first full charge; the curve shifts as the cell fades,
+  so the estimate drifts high (MAPE 9–33 % per cell, +57 % in B0006's last third). Rebuilding the
+  lookup from each cycle's own curve — the analogue of a BMS-reported SOC, which is what the
+  vehicle case actually has — puts the same windows at 3.6 % MAPE overall. The report carries
+  both numbers so the aggregate cannot be read as a clean validation.

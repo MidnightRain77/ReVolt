@@ -3,7 +3,16 @@ name = "revolt-eval"
 version = "0.1.0"
 description = "ReVolt evaluation: accuracy, calibration and ROI report for the semi-final deck"
 requires-python = ">=3.11,<3.12"
-dependencies = []
+dependencies = [
+    "matplotlib==3.11.2",
+    "numpy==2.4.6",
+    "pandas==3.1.2",
+    "revolt-ml-service",
+    "scipy==1.17.1",
+]
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+revolt-ml-service = { workspace = true }
