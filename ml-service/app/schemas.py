@@ -9,7 +9,7 @@ three sessions so the OpenAPI example stays readable.
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from revolt_core.types import ChargerType, ClimateZone, Flag, Route, Tier
@@ -429,10 +429,50 @@ class TimelineForecastRequest(_Strict):
 
 
 class ExplainRequest(_Strict):
-    """Request a plain-language explanation of an already-computed appraisal."""
+    """Request a plain-language explanation of an already-computed appraisal.
 
-    appraisal: dict[str, Any] = Field(
-        description="The computed appraisal JSON; the text may only restate its numbers."
+    ``appraisal_json`` is the documented field; ``appraisal`` is accepted for backwards
+    compatibility with the template-only endpoint that shipped first.
+    """
+
+    appraisal_json: dict[str, Any] | None = Field(
+        default=None, description="The computed appraisal JSON the text may only rephrase."
+    )
+    appraisal: dict[str, Any] | None = Field(
+        default=None, description="Deprecated alias of appraisal_json."
+    )
+    audience: Literal["appraiser", "customer"] = Field(
+        default="appraiser", description="Who the explanation is written for."
+    )
+
+    @model_validator(mode="after")
+    def _one_payload(self) -> "ExplainRequest":
+        if self.appraisal_json is None and self.appraisal is None:
+            raise ValueError("appraisal_json is required")
+        return self
+
+    @property
+    def payload(self) -> dict[str, Any]:
+        return self.appraisal_json if self.appraisal_json is not None else (self.appraisal or {})
+
+
+class CopilotMessage(_Strict):
+    """One chat turn for the copilot."""
+
+    role: Literal["user", "assistant"] = Field(description="Who said it.")
+    content: str = Field(min_length=1, max_length=4000, description="The message text.")
+
+
+class CopilotRequest(_Strict):
+    """A copilot conversation plus the read-only vehicle context the tools may read."""
+
+    messages: list[CopilotMessage] = Field(min_length=1, description="Conversation, oldest first.")
+    vin_context: dict[str, Any] = Field(
+        default_factory=dict,
+        description=(
+            "The stored appraisal, timeline and appraisal_input for one VIN. The service is "
+            "stateless, so the caller supplies what the read-only tools may inspect."
+        ),
     )
 
 
@@ -680,7 +720,14 @@ class ExplainResponse(_Strict):
     """§10 ``POST /explain`` response."""
 
     text: str = Field(description="Plain-language explanation.")
-    provider: str = Field(description="Who wrote the text; 'template' until an LLM is wired in.")
+    provider: str = Field(description="Who wrote the text: the provider, or a template label.")
+    model: str = Field(default="template", description="Model, or 'template'.")
+    audience: str = Field(default="appraiser", description="appraiser or customer.")
+    guardrail_triggered: bool = Field(
+        default=False, description="True when the model answer was rejected for a number."
+    )
+    cached: bool = Field(default=False, description="True when served from the explain cache.")
+    prompt_version: str = Field(default="", description="Hash of the prompt set used.")
 
 
 class BookValueResponse(_Strict):

@@ -29,7 +29,8 @@ from revolt_core.residual import DEFAULT_ARTIFACTS_DIR, load_model
 from app import __version__
 from app.errors import problem_response, register_exception_handlers
 from app.logging import LOGGER_NAME, request_id_var, setup_logging
-from app.routers import appraisal, health, mock, reference, sim, timeline
+from app.llm import build_llm_service
+from app.routers import appraisal, copilot, health, mock, reference, sim, timeline
 from app.service import ServiceContext
 from app.settings import Settings
 
@@ -39,6 +40,10 @@ TAGS_METADATA: list[dict[str, Any]] = [
     {
         "name": "appraisal",
         "description": "Estimate, offer, route, explain and the full appraisal pipeline (§7, §10).",
+    },
+    {
+        "name": "copilot",
+        "description": "Read-only copilot with deterministic tools, streamed as SSE (§15).",
     },
     {
         "name": "timeline",
@@ -83,6 +88,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.logger = logger
         application.state.context = None
         application.state.startup_error = None
+        # Built even when the model bundle fails to load: /v1/explain and /v1/copilot keep their
+        # deterministic templates available, and health stays independent of the provider.
+        application.state.llm = build_llm_service()
 
         artifacts_dir = (
             Path(service_settings.artifacts_dir)
@@ -128,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.logger = logger
     application.state.context = None
     application.state.startup_error = None
+    application.state.llm = None
     register_exception_handlers(application)
 
     @application.middleware("http")
@@ -183,6 +192,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.include_router(health.router)
     application.include_router(appraisal.router)
+    application.include_router(copilot.router)
     application.include_router(timeline.router)
     application.include_router(reference.router)
     application.include_router(sim.router)

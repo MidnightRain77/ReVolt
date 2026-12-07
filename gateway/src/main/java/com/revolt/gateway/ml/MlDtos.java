@@ -91,6 +91,21 @@ public final class MlDtos {
   @JsonNaming(SnakeCaseStrategy.class)
   public record BookValueResponse(double vBookUsd, boolean mock, String note) {}
 
+  /** {@code POST /v1/explain}: one computed appraisal, one audience. */
+  public record ExplainRequest(
+      @JsonProperty("appraisal_json") com.fasterxml.jackson.databind.JsonNode appraisalJson,
+      String audience) {}
+
+  @JsonNaming(SnakeCaseStrategy.class)
+  public record ExplainResponse(
+      String text,
+      String provider,
+      String model,
+      String audience,
+      boolean guardrailTriggered,
+      boolean cached,
+      String promptVersion) {}
+
   @JsonNaming(SnakeCaseStrategy.class)
   public record CohortResponse(
       String modelVersion, double kUsdPerSohPt, List<CohortCellOut> cells) {}

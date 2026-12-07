@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { usePublicOffer, useUploadCustomerEvidence } from '@/api/queries';
+import { useCustomerExplain, usePublicOffer, useUploadCustomerEvidence } from '@/api/queries';
 import type { CustomerEvidence } from '@/api/types';
 import { Badge, Button, Card, ErrorNote, Spinner } from '@/components/ui';
 import { routeLabel } from '@/features/appraisal/routes';
@@ -40,7 +40,17 @@ export function CustomerOfferPage() {
   const { token = '' } = useParams();
   const offer = usePublicOffer(token);
   const upload = useUploadCustomerEvidence(token);
+  const explanation = useCustomerExplain(token);
   const fileInput = useRef<HTMLInputElement>(null);
+  const askedForExplanation = useRef(false);
+
+  // One plain-language explanation per visit; the gateway caches it and stores it on the appraisal.
+  useEffect(() => {
+    if (!askedForExplanation.current && token) {
+      askedForExplanation.current = true;
+      explanation.mutate();
+    }
+  }, [token, explanation]);
 
   const [result, setResult] = useState<CustomerEvidence | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -168,6 +178,17 @@ export function CustomerOfferPage() {
             </span>
           </div>
         </Card>
+
+        {explanation.data?.text ? (
+          <Card className="p-5">
+            <p className="label">In plain words</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink">{explanation.data.text}</p>
+            <p className="mt-2 text-2xs text-slate">
+              A short explanation of the figures above. It cannot change your offer — only the
+              dealer can revise an offer.
+            </p>
+          </Card>
+        ) : null}
 
         <Card className="p-5">
           <div className="flex items-baseline justify-between gap-2">

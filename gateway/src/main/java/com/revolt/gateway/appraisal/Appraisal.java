@@ -92,6 +92,15 @@ public class Appraisal {
   @Column(name = "explanation_text", length = 4000)
   private String explanationText;
 
+  /** True when the ml-service's numeric guardrail rejected the model answer (§15). */
+  @Column(name = "explanation_guardrail_triggered", nullable = false)
+  private boolean explanationGuardrailTriggered;
+
+  /** The verbatim ml-service request, for replay and the copilot's hypothetical re-runs. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(columnDefinition = "jsonb")
+  private JsonNode request;
+
   /** Every evidence row this appraisal used (CLAUDE.md §13). */
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "evidence_ids", nullable = false, columnDefinition = "jsonb")

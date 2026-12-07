@@ -5,6 +5,13 @@ spring:
   application:
     name: revolt-gateway
 
+  security:
+    filter:
+      # The copilot streams over an async SseEmitter. The JWT is stateless, so the async
+      # re-dispatch has no SecurityContext and re-authorizing there would 403 a response that is
+      # already committed; authorization still runs once, on the initial REQUEST dispatch.
+      dispatcher-types: request,error
+
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:revolt}
     username: ${POSTGRES_USER:revolt}

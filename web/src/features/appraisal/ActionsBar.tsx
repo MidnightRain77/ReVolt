@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '@/api/client';
-import { useAppraise, useCertificate, useCustomerLink, type Appraisal } from '@/api/queries';
+import { useAppraise, useCertificate, useCustomerLink, useExplain, type Appraisal } from '@/api/queries';
 import { isManager } from '@/auth/auth-context';
 import { useAuth } from '@/auth/useAuth';
 import { Button, Card, CardHeader, ErrorNote } from '@/components/ui';
@@ -24,6 +24,7 @@ export function ActionsBar({
   const appraise = useAppraise(vin);
   const certificate = useCertificate(appraisal.id);
   const customerLink = useCustomerLink(appraisal.id);
+  const explain = useExplain(appraisal.id, 'appraiser');
   const [actionError, setActionError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -86,12 +87,46 @@ export function ActionsBar({
           size="sm"
           variant="ghost"
           className="col-span-2"
-          disabled
-          title="Explanations arrive in phase P13; the score above is fully computed."
+          disabled={explain.isPending}
+          title="Explain these numbers in plain language (read-only)"
+          onClick={() => run(() => explain.mutate())}
         >
-          Explain (coming in P13)
+          {explain.isPending ? 'Explaining…' : 'Explain this appraisal'}
         </Button>
       </div>
+
+      {explain.data ? (
+        <div className="mx-3 mb-3 rounded-md border border-slate/15 bg-paper p-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-2xs font-semibold uppercase tracking-wide text-slate">
+              Explanation
+            </p>
+            <span className="text-2xs text-slate">
+              {explain.data.provider}
+              {explain.data.cached ? ' · cached' : ''}
+            </span>
+            {explain.data.guardrailTriggered ? (
+              <span className="rounded border border-amber/40 bg-amber/10 px-1.5 py-0.5 text-2xs text-ink">
+                Guardrail: template used
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-2xs leading-relaxed text-ink">{explain.data.text}</p>
+          <p className="mt-1 text-2xs text-slate">
+            Explains the stored appraisal only; it cannot change a price, route or alert.
+          </p>
+        </div>
+      ) : null}
+
+      {explain.isError ? (
+        <div className="px-3 pb-3">
+          <ErrorNote>
+            {explain.error instanceof ApiError
+              ? explain.error.message
+              : 'Could not generate an explanation.'}
+          </ErrorNote>
+        </div>
+      ) : null}
 
       {!manager ? (
         <p className="px-3 pb-2 text-2xs text-slate">

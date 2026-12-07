@@ -45,6 +45,7 @@ public class PublicOfferController {
   private final VehicleService vehicles;
   private final ScoreAwaiter awaiter;
   private final EventsProperties events;
+  private final com.revolt.gateway.appraisal.ExplainService explanations;
 
   public PublicOfferController(
       CustomerLinkService customerLinks,
@@ -52,13 +53,27 @@ public class PublicOfferController {
       EvidenceService evidence,
       VehicleService vehicles,
       ScoreAwaiter awaiter,
-      EventsProperties events) {
+      EventsProperties events,
+      com.revolt.gateway.appraisal.ExplainService explanations) {
     this.customerLinks = customerLinks;
     this.appraisals = appraisals;
     this.evidence = evidence;
     this.vehicles = vehicles;
     this.awaiter = awaiter;
     this.events = events;
+    this.explanations = explanations;
+  }
+
+  @PostMapping(path = "/explain", produces = MediaType.APPLICATION_JSON_VALUE)
+  @Operation(
+      summary = "Explain this offer to the customer in plain language",
+      description =
+          "Customer-safe explanation of the latest appraisal behind the link. The numeric "
+              + "guardrail runs in the ml-service; no internal flags are exposed.")
+  public com.revolt.gateway.appraisal.ExplainService.ExplainView explain(
+      @PathVariable String token) {
+    CustomerLinkService.ActiveLink link = customerLinks.requireActive(token);
+    return explanations.explainForVin(link.vin(), "customer", "customer-link");
   }
 
   @GetMapping

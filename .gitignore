@@ -71,3 +71,6 @@ eval/charts/
 infra/k8s/**/secrets.yaml
 .kube/
 CLAUDE.md
+
+# Local Windows verification venv (the committed .venv is macOS)
+.venv-win/

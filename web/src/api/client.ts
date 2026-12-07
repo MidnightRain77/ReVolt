@@ -1,3 +1,4 @@
+import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { problemSchema, tokenResponseSchema, type TokenResponse } from './types';
 
 /**
@@ -170,6 +171,59 @@ export async function apiSend(path: string, init: RequestInit = {}): Promise<voi
 
 export function jsonBody(value: unknown, method = 'POST'): RequestInit {
   return { method, body: JSON.stringify(value), headers: { 'Content-Type': 'application/json' } };
+}
+
+/**
+ * Stream a Server-Sent Event endpoint with the Authorization header attached.
+ *
+ * Browser `EventSource` cannot send headers, so the copilot uses
+ * `@microsoft/fetch-event-source`. On a dropped connection it reconnects with a short backoff
+ * unless the caller aborted; a 401/403/429 stops the retry loop and surfaces the problem text.
+ */
+export async function streamSse(
+  path: string,
+  body: unknown,
+  onEvent: (event: string, data: Record<string, unknown>) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  let failure: Error | null = null;
+  await fetchEventSource(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...(tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+    signal,
+    openWhenHidden: true,
+    async onopen(response) {
+      if (response.ok) return;
+      const error = await toApiError(response);
+      failure = error;
+      throw error;
+    },
+    onmessage(message) {
+      if (!message.data) return;
+      try {
+        onEvent(message.event || 'message', JSON.parse(message.data) as Record<string, unknown>);
+      } catch {
+        // A malformed frame is skipped; the stream continues.
+      }
+    },
+    onerror(error) {
+      if (signal?.aborted) throw error;
+      if (error instanceof ApiError) throw error;
+      // Transient drop: let the library reconnect after two seconds.
+      return 2000;
+    },
+    onclose() {
+      // The server closes the stream when the answer is complete; nothing to do.
+    },
+  }).catch((error: unknown) => {
+    if (signal?.aborted) return;
+    throw failure ?? error;
+  });
 }
 
 /** Reads without a schema (only when the caller just needs a status check). */

@@ -8,6 +8,7 @@ import {
   customerEvidenceSchema,
   customerLinkSchema,
   evidenceResponseSchema,
+  explainSchema,
   inventoryRowSchema,
   portfolioSchema,
   publicOfferSchema,
@@ -20,6 +21,7 @@ import {
   type Certificate,
   type CustomerLink,
   type EvidenceResponse,
+  type Explain,
   type InventoryRow,
   type Portfolio,
   type PublicOffer,
@@ -247,6 +249,35 @@ export function useUploadCsvEvidence(vin: string) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: queryKeys.appraisal(vin) });
     },
+  });
+}
+
+/**
+ * Explain a stored appraisal. The gateway stores the text and audits whether the numeric
+ * guardrail rejected a model answer, so the response carries that flag for the UI to show.
+ */
+export function useExplain(appraisalId: string | undefined, audience: 'appraiser' | 'customer') {
+  return useMutation<Explain, Error, void>({
+    mutationFn: () => {
+      if (!appraisalId) {
+        throw new Error('Save an appraisal before asking for an explanation');
+      }
+      return apiJson<Explain>(
+        `/api/appraisals/${appraisalId}/explain?audience=${audience}`,
+        explainSchema,
+        { method: 'POST' },
+      );
+    },
+  });
+}
+
+/** Customer-safe explanation behind the offer link (no auth). */
+export function useCustomerExplain(token: string) {
+  return useMutation<Explain, Error, void>({
+    mutationFn: () =>
+      apiJson<Explain>(`/api/public/offer/${encodeURIComponent(token)}/explain`, explainSchema, {
+        method: 'POST',
+      }),
   });
 }
 

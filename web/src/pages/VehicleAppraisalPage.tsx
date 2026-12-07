@@ -4,6 +4,7 @@ import { ApiError } from '@/api/client';
 import { useAppraisal, useAppraise, useVehicle } from '@/api/queries';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorNote, Spinner } from '@/components/ui';
 import { ActionsBar } from '@/features/appraisal/ActionsBar';
+import { CopilotPanel } from '@/features/copilot/CopilotPanel';
 import { EvidenceDrawer } from '@/features/appraisal/EvidenceDrawer';
 import { FlagsBar } from '@/features/appraisal/FlagsBar';
 import { ForecastChart } from '@/features/appraisal/ForecastChart';
@@ -189,6 +190,8 @@ export function VehicleAppraisalPage() {
 
           <div className="space-y-4">
             <ActionsBar appraisal={appraisal} vin={vin} onUpload={() => setDrawerOpen(true)} />
+
+            <CopilotPanel vin={vin} />
 
             <Card>
               <CardHeader title="Disposition" hint="First matching router rule wins" />

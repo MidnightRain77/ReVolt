@@ -157,7 +157,57 @@ public class MlClient {
     }
   }
 
+  /**
+   * {@code POST /v1/explain}: an explanation of an already-stored appraisal.
+   *
+   * <p>Slower than compute on purpose (a model call), so it gets its own 20 s budget while keeping
+   * the same retry and circuit-breaker policy; the numeric guardrail runs inside the ml-service.
+   */
+  public MlDtos.ExplainResponse explain(
+      com.fasterxml.jackson.databind.JsonNode appraisal, String audience) {
+    return post(
+        "/v1/explain",
+        new MlDtos.ExplainRequest(appraisal, audience),
+        MlDtos.ExplainResponse.class,
+        Duration.ofSeconds(20));
+  }
+
+  /**
+   * {@code POST /v1/copilot/chat}, decoded as Server-Sent Events so the gateway can forward the
+   * event names the browser needs. Streams for up to a minute (a chat turn may use tools).
+   */
+  public reactor.core.publisher.Flux<org.springframework.http.codec.ServerSentEvent<String>>
+      copilotStream(com.fasterxml.jackson.databind.JsonNode body) {
+    return client
+        .post()
+        .uri("/v1/copilot/chat")
+        .contentType(MediaType.APPLICATION_JSON)
+        .accept(MediaType.TEXT_EVENT_STREAM)
+        .bodyValue(body)
+        .retrieve()
+        .bodyToFlux(
+            new org.springframework.core.ParameterizedTypeReference<
+                org.springframework.http.codec.ServerSentEvent<String>>() {})
+        .timeout(Duration.ofSeconds(60))
+        .onErrorMap(MlClient::streamFailure);
+  }
+
+  private static ApiException streamFailure(Throwable failure) {
+    if (failure instanceof ApiException api) {
+      return api;
+    }
+    log.warn("ml-service copilot stream failed: {}", failure.toString());
+    return new ApiException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        "ML_UNAVAILABLE",
+        "The copilot is unavailable; retry in a few seconds");
+  }
+
   private <T> T post(String path, Object body, Class<T> type) {
+    return post(path, body, type, timeout);
+  }
+
+  private <T> T post(String path, Object body, Class<T> type, Duration callTimeout) {
     Mono<T> call =
         client
             .post()
@@ -175,7 +225,7 @@ public class MlClient {
                             text ->
                                 Mono.error(new MlRejectedException(response.statusCode(), text))))
             .bodyToMono(type)
-            .timeout(timeout)
+            .timeout(callTimeout)
             .retryWhen(
                 Retry.max(retries)
                     .filter(MlClient::isRetryable)

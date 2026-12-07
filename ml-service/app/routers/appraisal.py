@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from revolt_core.config import ReVoltConfig
-from revolt_core.explain import explain_appraisal
+from revolt_core.llm import LLMService
 from revolt_core.offer import evidence_ladder, price
 from revolt_core.pipeline import appraise
 from revolt_core.router import route as route_vehicle
@@ -34,6 +34,7 @@ from app.schemas import (
     RouteResponse,
     WarrantyIn,
 )
+from app.llm import get_llm
 from app.serializers import appraisal_response, estimate_response, ladder_out, offer_out
 from app.service import ServiceContext, get_context, to_inputs
 
@@ -204,9 +205,13 @@ def appraise_vehicle(
     response_model=ExplainResponse,
     summary="Explain a computed appraisal in plain language",
     description=(
-        "Rephrases only numbers already present in the payload; the deterministic template is "
-        "the provider until an LLM is configured (§2.5, §15). It never changes a decision."
+        "Rephrases only numbers already present in the payload. Every model answer passes the "
+        "numeric guardrail; on a mismatch the deterministic template is returned and "
+        "guardrail_triggered is true. It never changes a decision (§2.5, §15)."
     ),
 )
-def explain(payload: ExplainRequest) -> ExplainResponse:
-    return ExplainResponse(text=explain_appraisal(payload.appraisal), provider="template")
+def explain(
+    payload: ExplainRequest, request: Request, llm: LLMService = Depends(get_llm)
+) -> ExplainResponse:
+    result = llm.explain(payload.payload, payload.audience)
+    return ExplainResponse(**result.as_dict())

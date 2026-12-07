@@ -38,7 +38,9 @@ public record AppraisalView(
     JsonNode offer,
     JsonNode ladder,
     JsonNode alerts,
-    JsonNode payload) {
+    JsonNode payload,
+    String explanationText,
+    boolean explanationGuardrailTriggered) {
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -67,7 +69,9 @@ public record AppraisalView(
         appraisal.getOffer(),
         payload.path("ladder"),
         payload.path("alerts"),
-        payload);
+        payload,
+        appraisal.getExplanationText(),
+        appraisal.isExplanationGuardrailTriggered());
   }
 
   private static List<String> textList(JsonNode node) {

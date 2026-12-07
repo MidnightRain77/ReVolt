@@ -172,7 +172,7 @@ public class AppraisalService {
 
     MlDtos.AppraisalResponse response = mlClient.appraise(request);
 
-    Appraisal appraisal = persist(vehicle, response, rows, actor);
+    Appraisal appraisal = persist(vehicle, response, request, rows, actor);
     storeTimeline(vehicle, response, ageYears);
     List<Alert> raised = storeAlerts(vehicle, response);
     sendAcquisitionLead(vehicle, appraisal, response, raised);
@@ -214,7 +214,11 @@ public class AppraisalService {
   }
 
   private Appraisal persist(
-      Vehicle vehicle, MlDtos.AppraisalResponse response, List<Evidence> rows, String actor) {
+      Vehicle vehicle,
+      MlDtos.AppraisalResponse response,
+      MlDtos.AppraisalRequest request,
+      List<Evidence> rows,
+      String actor) {
     Appraisal appraisal = new Appraisal();
     appraisal.setVehicle(vehicle);
     appraisal.setCreatedBy(actor);
@@ -232,6 +236,7 @@ public class AppraisalService {
     appraisal.setEvidenceIds(
         objectMapper.valueToTree(rows.stream().map(row -> row.getId().toString()).toList()));
     appraisal.setPayload(objectMapper.valueToTree(response));
+    appraisal.setRequest(objectMapper.valueToTree(request));
     return appraisals.save(appraisal);
   }
 

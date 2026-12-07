@@ -10,5 +10,7 @@ public enum AuditAction {
   CERTIFICATE_ISSUE,
   CUSTOMER_LINK_CREATE,
   CUSTOMER_EVIDENCE_UPLOAD,
-  ACQUISITION_LEAD_SENT
+  ACQUISITION_LEAD_SENT,
+  /** An explanation was generated; the audit details record whether the guardrail tripped. */
+  EXPLAIN
 }

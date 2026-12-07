@@ -136,6 +136,18 @@ export const appraisalSchema = z.object({
 });
 export type Appraisal = z.infer<typeof appraisalSchema>;
 
+export const explainSchema = z.object({
+  appraisalId: z.string(),
+  text: z.string(),
+  provider: z.string(),
+  model: z.string(),
+  audience: z.string(),
+  guardrailTriggered: z.boolean(),
+  cached: z.boolean(),
+  promptVersion: z.string().optional().default(''),
+});
+export type Explain = z.infer<typeof explainSchema>;
+
 export const recentAppraisalSchema = z.object({
   id: z.string(),
   vin: z.string(),

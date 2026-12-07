@@ -33,6 +33,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
   private static final String LOGIN_PATH = "/api/auth/login";
   private static final String PUBLIC_PREFIX = "/api/public/";
+  private static final String COPILOT_PATH = "/api/copilot/chat";
 
   private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
   private final RateLimitProperties properties;
@@ -68,12 +69,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
     if (path.startsWith(PUBLIC_PREFIX)) {
       return "public:" + ClientAddress.of(request);
     }
+    if (path.equals(COPILOT_PATH) && "POST".equalsIgnoreCase(request.getMethod())) {
+      // A chat turn costs an LLM call, so it gets its own tighter bucket.
+      return "copilot:" + ClientAddress.of(request);
+    }
     return null;
   }
 
   private Bucket newBucket(String key) {
     int capacity =
-        key.startsWith("login:") ? properties.loginCapacity() : properties.publicCapacity();
+        key.startsWith("login:")
+            ? properties.loginCapacity()
+            : key.startsWith("copilot:")
+                ? properties.copilotCapacity()
+                : properties.publicCapacity();
     Duration window = properties.window();
     return Bucket.builder()
         .addLimit(Bandwidth.builder().capacity(capacity).refillGreedy(capacity, window).build())
