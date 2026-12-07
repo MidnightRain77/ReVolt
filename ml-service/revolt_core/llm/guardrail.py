@@ -89,7 +89,7 @@ def check_text(text: str, payload: Any) -> GuardrailResult:
     checked = 0
     for raw, value, decimals in numbers_in_text(text):
         checked += 1
-        tolerance = 0.5 * (10 ** -decimals) + 1e-9
+        tolerance = 0.5 * (10**-decimals) + 1e-9
         if any(abs(candidate - value) < tolerance for candidate in numbers):
             continue
         if decimals == 0 and value.is_integer() and int(value) in years:

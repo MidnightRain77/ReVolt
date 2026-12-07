@@ -113,6 +113,9 @@ revolt:
   rate-limit:
     login-capacity: ${RATE_LIMIT_LOGIN_CAPACITY:10}
     public-capacity: ${RATE_LIMIT_PUBLIC_CAPACITY:60}
+    copilot-capacity: ${RATE_LIMIT_COPILOT_CAPACITY:20}
+    # One orchestrator turn fans out over an inventory, so agent tools get a wider bucket.
+    agent-capacity: ${RATE_LIMIT_AGENT_CAPACITY:120}
     window: ${RATE_LIMIT_WINDOW:PT1M}
   seed:
     admin-email: ${SEED_ADMIN_EMAIL:}
@@ -121,6 +124,9 @@ revolt:
     manager-password: ${SEED_MANAGER_PASSWORD:}
     appraiser-email: ${SEED_APPRAISER_EMAIL:}
     appraiser-password: ${SEED_APPRAISER_PASSWORD:}
+    # Service account for orchestrator agents (CLAUDE.md §15). Role AGENT: /api/agent/** only.
+    agent-email: ${SEED_AGENT_EMAIL:}
+    agent-password: ${SEED_AGENT_PASSWORD:}
   demo-mode: ${DEMO_MODE:false}
 
   # Event-driven orchestration (CLAUDE.md §4, §10, §7.6). When disabled, evidence is re-scored

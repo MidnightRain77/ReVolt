@@ -34,6 +34,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
   private static final String LOGIN_PATH = "/api/auth/login";
   private static final String PUBLIC_PREFIX = "/api/public/";
   private static final String COPILOT_PATH = "/api/copilot/chat";
+  private static final String AGENT_PREFIX = "/api/agent/";
 
   private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
   private final RateLimitProperties properties;
@@ -73,6 +74,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
       // A chat turn costs an LLM call, so it gets its own tighter bucket.
       return "copilot:" + ClientAddress.of(request);
     }
+    if (path.startsWith(AGENT_PREFIX)) {
+      // One orchestrator turn can call several tools; the bucket is per client, not per tool.
+      return "agent:" + ClientAddress.of(request);
+    }
     return null;
   }
 
@@ -82,7 +87,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
             ? properties.loginCapacity()
             : key.startsWith("copilot:")
                 ? properties.copilotCapacity()
-                : properties.publicCapacity();
+                : key.startsWith("agent:")
+                    ? properties.agentCapacity()
+                    : properties.publicCapacity();
     Duration window = properties.window();
     return Bucket.builder()
         .addLimit(Bandwidth.builder().capacity(capacity).refillGreedy(capacity, window).build())

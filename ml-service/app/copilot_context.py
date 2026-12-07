@@ -13,7 +13,7 @@ from dataclasses import replace
 from typing import Any
 
 from revolt_core.pipeline import appraise
-from revolt_core.types import ChargeSession, ChargerType, ObdSnapshot
+from revolt_core.types import ChargerType, ChargeSession, ObdSnapshot
 
 from app.schemas import AppraisalRequest
 from app.service import ServiceContext, to_inputs

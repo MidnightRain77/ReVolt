@@ -195,7 +195,5 @@ class LLMService:
         what_if: Any = None,
     ) -> Iterator[CopilotEvent]:
         """Stream the copilot's events for one conversation."""
-        tools = CopilotTools(
-            vin=vin, appraisal=appraisal, timeline=timeline, what_if=what_if
-        )
+        tools = CopilotTools(vin=vin, appraisal=appraisal, timeline=timeline, what_if=what_if)
         return Copilot(self.client).run(messages, tools)

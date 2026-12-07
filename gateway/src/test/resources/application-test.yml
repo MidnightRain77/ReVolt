@@ -29,6 +29,8 @@ revolt:
     # by the same properties and is covered by its own class in a later phase.
     login-capacity: 1000
     public-capacity: 1000
+    copilot-capacity: 1000
+    agent-capacity: 1000
     window: PT1M
   seed:
     admin-email: admin@test.local
@@ -37,6 +39,9 @@ revolt:
     manager-password: manager-password
     appraiser-email: appraiser@test.local
     appraiser-password: appraiser-password
+    # The orchestrator's service account: role AGENT, so /api/agent/** only.
+    agent-email: agent@test.local
+    agent-password: agent-password
   demo-mode: true
   events:
     # No Redis in tests: the same SET NX semantics run against an in-process set.

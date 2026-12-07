@@ -21,6 +21,7 @@ from revolt_core.types import (
     WarrantyInfo,
 )
 
+from app.llm import get_llm
 from app.schemas import (
     AppraisalRequest,
     AppraisalResponse,
@@ -34,7 +35,6 @@ from app.schemas import (
     RouteResponse,
     WarrantyIn,
 )
-from app.llm import get_llm
 from app.serializers import appraisal_response, estimate_response, ladder_out, offer_out
 from app.service import ServiceContext, get_context, to_inputs
 

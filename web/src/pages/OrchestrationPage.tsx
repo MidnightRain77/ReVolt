@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Badge, Card, CardHeader, EmptyState } from '@/components/ui';
+import { useAgentCalls } from '@/api/queries';
+import type { AgentCall } from '@/api/types';
+import { Badge, Card, CardHeader, EmptyState, ErrorNote } from '@/components/ui';
 import { buildChains, stepLabel, type Chain } from '@/features/orchestration/chains';
 import { useEventStream } from '@/features/orchestration/useEventStream';
 import { relativeTime } from '@/lib/format';
@@ -9,6 +11,24 @@ const STATUS_COPY = {
   connecting: { label: 'Connecting…', tone: 'amber' as const },
   offline: { label: 'Reconnecting…', tone: 'coral' as const },
 };
+
+/** The one-line outcome of a tool call, from the audit details. */
+function callSummary(call: AgentCall): string {
+  const parts: string[] = [];
+  if (typeof call.details.soh_mean === 'number') {
+    parts.push(`${call.details.soh_mean.toFixed(1)}% SoH`);
+  }
+  if (typeof call.details.offer_usd === 'number') {
+    parts.push(`offer $${Math.round(call.details.offer_usd).toLocaleString('en-US')}`);
+  }
+  if (call.details.route) {
+    parts.push(call.details.route);
+  }
+  if (typeof call.details.count === 'number') {
+    parts.push(`${call.details.count} alert${call.details.count === 1 ? '' : 's'}`);
+  }
+  return parts.join(' · ');
+}
 
 function StepRow({ chain }: { chain: Chain }) {
   return (
@@ -35,9 +55,7 @@ function StepRow({ chain }: { chain: Chain }) {
               {message ? <p className="mt-0.5 text-2xs text-slate">{message}</p> : null}
               {action ? <p className="mt-0.5 text-2xs text-teal">{action}</p> : null}
             </div>
-            <span className="ml-auto shrink-0 text-2xs text-slate">
-              {relativeTime(step.at)}
-            </span>
+            <span className="ml-auto shrink-0 text-2xs text-slate">{relativeTime(step.at)}</span>
           </li>
         );
       })}
@@ -57,6 +75,7 @@ function StepRow({ chain }: { chain: Chain }) {
  */
 export function OrchestrationPage() {
   const { events, status } = useEventStream();
+  const agentCalls = useAgentCalls(10);
   const chains = buildChains(events);
   const statusCopy = STATUS_COPY[status];
 
@@ -132,9 +151,9 @@ export function OrchestrationPage() {
             </li>
             <li>
               <span className="font-semibold text-ink">2 · Re-score</span> — the{' '}
-              <code className="rounded bg-paper px-1">revolt-rescorer</code> group claims the
-              event id in Redis (SET NX, 24 h), so a redelivery is a no-op, then calls the same
-              appraisal service a manual appraisal uses.
+              <code className="rounded bg-paper px-1">revolt-rescorer</code> group claims the event
+              id in Redis (SET NX, 24 h), so a redelivery is a no-op, then calls the same appraisal
+              service a manual appraisal uses.
             </li>
             <li>
               <span className="font-semibold text-ink">3 · Act</span> —{' '}
@@ -149,6 +168,48 @@ export function OrchestrationPage() {
           </ol>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader
+          title="Agent calls"
+          hint="Tool invocations by an orchestrator, newest first — from the audit trail (actor agent:<name>)"
+          action={<Badge tone="slate">{agentCalls.data?.length ?? 0}</Badge>}
+        />
+        {agentCalls.isError ? (
+          <div className="p-4">
+            <ErrorNote>Could not read the agent audit trail.</ErrorNote>
+          </div>
+        ) : !agentCalls.data || agentCalls.data.length === 0 ? (
+          <EmptyState title="No agent calls yet">
+            Point Claude Desktop or Claude Code at the MCP server (docs/AGENT_TOOLS.md) and ask it
+            for a car&rsquo;s battery health; every tool call lands here as it happens.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-slate/10">
+            {agentCalls.data.map((call) => {
+              const summary = callSummary(call);
+              return (
+                <li key={call.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+                  <Badge tone="navy">{call.actor}</Badge>
+                  <code className="rounded bg-paper px-1.5 py-0.5 font-mono text-2xs text-ink">
+                    {call.details.tool ?? 'unknown'}
+                  </code>
+                  {call.details.vin ? (
+                    <Link
+                      to={`/vehicles/${call.details.vin}`}
+                      className="focus-ring rounded font-mono text-2xs font-medium text-navy hover:text-teal"
+                    >
+                      {call.details.vin}
+                    </Link>
+                  ) : null}
+                  {summary ? <span className="text-2xs text-slate">{summary}</span> : null}
+                  <span className="ml-auto text-2xs text-slate">{relativeTime(call.at)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }

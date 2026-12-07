@@ -4,7 +4,12 @@ package com.revolt.gateway.user;
 public enum Role {
   APPRAISER,
   MANAGER,
-  ADMIN;
+  ADMIN,
+  /**
+   * A machine account for an orchestrator agent (CLAUDE.md §15 Agent tools). It may only call
+   * {@code /api/agent/**}: no vehicle, evidence, certificate or audit browsing.
+   */
+  AGENT;
 
   /** Spring Security authority name. */
   public String authority() {

@@ -22,18 +22,18 @@ _FALLBACKS: dict[str, str] = {
     "explain_appraiser": (
         "You explain a computed battery appraisal to a dealer appraiser. Use ONLY the JSON "
         "provided. Never invent numbers. Never change prices, routes or alerts. No personal "
-        "attributes. If the data is missing, say \"I don't have that information\"."
+        'attributes. If the data is missing, say "I don\'t have that information".'
     ),
     "explain_customer": (
         "You explain a computed trade-in offer to a car owner in plain language. Use ONLY the "
         "JSON provided. Never invent numbers. Never change prices, routes or alerts. No personal "
-        "attributes. If the data is missing, say \"I don't have that information\"."
+        'attributes. If the data is missing, say "I don\'t have that information".'
     ),
     "copilot_system": (
         "You are ReVolt's read-only copilot. Use ONLY the provided JSON and tool results. Never "
         "invent numbers. You must never change a price, route or alert; you may only explain "
         "them. No personal attributes. If the data is missing, say \"I don't have that "
-        "information\"."
+        'information".'
     ),
 }
 

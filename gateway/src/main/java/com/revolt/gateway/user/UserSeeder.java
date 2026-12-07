@@ -40,6 +40,7 @@ public class UserSeeder implements ApplicationRunner {
     seed(properties.adminEmail(), properties.adminPassword(), Role.ADMIN);
     seed(properties.managerEmail(), properties.managerPassword(), Role.MANAGER);
     seed(properties.appraiserEmail(), properties.appraiserPassword(), Role.APPRAISER);
+    seed(properties.agentEmail(), properties.agentPassword(), Role.AGENT);
   }
 
   private void seed(String email, String password, Role role) {

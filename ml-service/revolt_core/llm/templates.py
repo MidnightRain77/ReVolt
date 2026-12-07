@@ -82,7 +82,9 @@ def _num(value: Any) -> float | None:
     return float(value)
 
 
-def _soh(payload: Mapping[str, Any]) -> tuple[float | None, float | None, float | None, float | None]:
+def _soh(
+    payload: Mapping[str, Any],
+) -> tuple[float | None, float | None, float | None, float | None]:
     fusion = _block(payload, "fusion")
     mean = _num(_first(fusion, "soh_mean") or _first(payload, "soh_mean", "soh"))
     sigma = _num(_first(fusion, "sigma") or _first(payload, "sigma"))
@@ -169,9 +171,7 @@ def customer_template(payload: Mapping[str, Any]) -> str:
     ladder = _block(payload, "ladder")
     bonus = _num(_first(ladder, "next_achievable_bonus_usd"))
     if bonus is not None and bonus > 0:
-        parts.append(
-            f"Sharing the next piece of evidence could unlock up to ${bonus:,.0f} more."
-        )
+        parts.append(f"Sharing the next piece of evidence could unlock up to ${bonus:,.0f} more.")
 
     parts.append("These figures come from the dealership's battery model and are not a promise.")
     return " ".join(parts)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from revolt_core.llm import LLMSettings, LLMService, NoneClient, TextCache, check_text
+from revolt_core.llm import LLMService, LLMSettings, NoneClient, TextCache, check_text
 from revolt_core.llm.protocol import BaseLLMClient
 
 PAYLOAD = {

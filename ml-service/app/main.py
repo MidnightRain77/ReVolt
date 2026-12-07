@@ -28,8 +28,8 @@ from revolt_core.residual import DEFAULT_ARTIFACTS_DIR, load_model
 
 from app import __version__
 from app.errors import problem_response, register_exception_handlers
-from app.logging import LOGGER_NAME, request_id_var, setup_logging
 from app.llm import build_llm_service
+from app.logging import LOGGER_NAME, request_id_var, setup_logging
 from app.routers import appraisal, copilot, health, mock, reference, sim, timeline
 from app.service import ServiceContext
 from app.settings import Settings

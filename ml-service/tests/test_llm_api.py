@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
-
 from app.main import create_app
 from app.settings import Settings
+from fastapi.testclient import TestClient
 
 APPRAISAL = {
     "vin": "5YJ3EA1S8PF900001",
@@ -56,18 +55,20 @@ def test_explain_requires_a_payload() -> None:
 
 
 def test_copilot_streams_events_without_a_provider() -> None:
-    with _client() as client:
-        with client.stream(
+    with (
+        _client() as client,
+        client.stream(
             "POST",
             "/v1/copilot/chat",
             json={
                 "messages": [{"role": "user", "content": "Why is the offer below book?"}],
                 "vin_context": {"vin": "5YJ3EA1S8PF900001", "appraisal": APPRAISAL},
             },
-        ) as response:
-            assert response.status_code == 200
-            assert response.headers["content-type"].startswith("text/event-stream")
-            body = "".join(response.iter_text())
+        ) as response,
+    ):
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        body = "".join(response.iter_text())
 
     assert "event: meta" in body
     assert "event: tool" in body

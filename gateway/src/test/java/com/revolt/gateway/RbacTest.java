@@ -35,8 +35,10 @@ class RbacTest extends AbstractIntegrationTest {
     String token = accessToken(ADMIN_EMAIL, ADMIN_PASSWORD);
     mvc.perform(get("/api/admin/users").header("Authorization", bearer(token)))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.length()").value(3))
-        .andExpect(jsonPath("$[?(@.role == 'ADMIN')]").exists());
+        // admin, manager, appraiser and the AGENT service account (CLAUDE.md §15).
+        .andExpect(jsonPath("$.length()").value(4))
+        .andExpect(jsonPath("$[?(@.role == 'ADMIN')]").exists())
+        .andExpect(jsonPath("$[?(@.role == 'AGENT')]").exists());
 
     mvc.perform(get("/api/admin/demo/status").header("Authorization", bearer(token)))
         .andExpect(status().isOk())

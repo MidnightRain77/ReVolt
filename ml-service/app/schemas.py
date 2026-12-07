@@ -446,7 +446,7 @@ class ExplainRequest(_Strict):
     )
 
     @model_validator(mode="after")
-    def _one_payload(self) -> "ExplainRequest":
+    def _one_payload(self) -> ExplainRequest:
         if self.appraisal_json is None and self.appraisal is None:
             raise ValueError("appraisal_json is required")
         return self

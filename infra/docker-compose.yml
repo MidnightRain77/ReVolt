@@ -178,6 +178,31 @@ services:
     networks:
       - revolt
 
+  mcp-server:
+    # ReVolt's tools for an orchestrator agent (CLAUDE.md §15). Opt-in: `--profile agents up -d`
+    # puts the streamable-HTTP MCP endpoint on http://localhost:8090/mcp. Claude Desktop / Claude
+    # Code normally launch it over stdio instead — see docs/AGENT_TOOLS.md.
+    build:
+      context: ../mcp-server
+      dockerfile: Dockerfile
+    image: revolt/mcp-server:local
+    container_name: revolt-mcp-server
+    profiles: ["agents"]
+    env_file: ../.env
+    environment:
+      REVOLT_GATEWAY_URL: http://gateway:8080
+      REVOLT_MCP_TRANSPORT: streamable-http
+      REVOLT_MCP_HOST: 0.0.0.0
+      REVOLT_MCP_PORT: "8090"
+    ports:
+      - "8090:8090"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - revolt
+
   web:
     # Static React build behind nginx; /api is proxied to the gateway so the browser stays on one
     # origin (no CORS, CSP can stay 'self').

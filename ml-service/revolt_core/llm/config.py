@@ -53,7 +53,7 @@ class LLMSettings:
     cache_ttl_s: int = 86_400
 
     @classmethod
-    def from_env(cls) -> "LLMSettings":
+    def from_env(cls) -> LLMSettings:
         """Read the documented environment variables, applying safe defaults."""
         provider = _env("LLM_PROVIDER", "none").lower()
         if provider not in PROVIDERS:

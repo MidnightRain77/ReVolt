@@ -10,7 +10,7 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["ml-service", "simulator", "eval"]
+members = ["ml-service", "simulator", "eval", "mcp-server"]
 
 # ---------------------------------------------------------------------------
 # pytest — `make test` runs every Python test in the workspace.
@@ -19,8 +19,8 @@ members = ["ml-service", "simulator", "eval"]
 # ---------------------------------------------------------------------------
 [tool.pytest.ini_options]
 minversion = "8.0"
-pythonpath = [".", "ml-service"]
-testpaths = ["ml-service/tests", "simulator/tests", "eval/tests"]
+pythonpath = [".", "ml-service", "mcp-server"]
+testpaths = ["ml-service/tests", "simulator/tests", "eval/tests", "mcp-server/tests"]
 addopts = "-q --strict-markers"
 
 # ---------------------------------------------------------------------------

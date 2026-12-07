@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiJson, jsonBody } from './client';
-import { eventEnvelopeSchema, serviceVisitSchema, type FeedEvent, type ServiceVisit } from './types';
 import {
+  eventEnvelopeSchema,
+  serviceVisitSchema,
+  type FeedEvent,
+  type ServiceVisit,
+} from './types';
+import {
+  agentCallSchema,
   alertSchema,
   appraisalSchema,
   certificateSchema,
@@ -30,6 +36,7 @@ import {
   type Vehicle,
   type VerifyResult,
   type CustomerEvidence,
+  type AgentCall,
 } from './types';
 import { z } from 'zod';
 
@@ -45,7 +52,17 @@ export const queryKeys = {
   verify: (id: string) => ['verify', id] as const,
   portfolio: ['dashboard', 'portfolio'] as const,
   inventory: ['dashboard', 'inventory'] as const,
+  agentCalls: (limit: number) => ['audit', 'agent-calls', limit] as const,
 };
+
+/** Recent tool invocations by an orchestrator agent, read from the audit log. */
+export function useAgentCalls(limit = 10) {
+  return useQuery({
+    queryKey: queryKeys.agentCalls(limit),
+    queryFn: () =>
+      apiJson<AgentCall[]>(`/api/audit/agent-calls?limit=${limit}`, z.array(agentCallSchema)),
+  });
+}
 
 export function useRecentAppraisals(limit = 20) {
   return useQuery({

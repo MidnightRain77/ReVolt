@@ -1,0 +1,291 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ReVolt battery tools for orchestrator agents",
+    "version": "1.0.0",
+    "description": "Read-only battery-intelligence tools for a dealership orchestrator (Tekion T1 Pro style). Every answer carries its uncertainty: soh_mean always comes with sigma and a 90% confidence interval, and an offer always comes with the reserve behind it. The tools explain and price what the ml-service already computed; they never change a price, a route or an alert. A VIN that is unknown returns 404 — never guess a number."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "The gateway that owns state, security and audit."
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "A service-account access token (role AGENT, scope agent). Mint it with POST /auth/login using SEED_AGENT_EMAIL / SEED_AGENT_PASSWORD. Human tokens are rejected with 403."
+      }
+    },
+    "parameters": {
+      "Vin": {
+        "name": "vin",
+        "in": "query",
+        "required": true,
+        "description": "17-character VIN, already registered in this dealer's ReVolt inventory.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or expired service-account token."
+      },
+      "Forbidden": {
+        "description": "A valid token without the agent scope (a human appraiser or manager token)."
+      },
+      "NotFound": {
+        "description": "No vehicle with that VIN. Do not substitute an estimate."
+      }
+    }
+  },
+  "paths": {
+    "/agent/tools": {
+      "get": {
+        "operationId": "list_agent_tools",
+        "summary": "Describe the battery tools available on this dealer's ReVolt instance.",
+        "description": "Use this first when you need to discover what ReVolt can answer, or to refresh a cached tool list. It returns this same OpenAPI 3.1 document. Calling it is free and has no side effects.",
+        "tags": ["catalogue"],
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 document describing every ReVolt tool.",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          }
+        }
+      }
+    },
+    "/agent/estimate_battery": {
+      "get": {
+        "operationId": "estimate_battery",
+        "summary": "Battery state of health for one VIN, with its uncertainty.",
+        "description": "Use this whenever the question is about the battery itself: how healthy is this used EV, what is its SoH, is the score trustworthy, which evidence do we have. Returns the fused SoH mean, its sigma, the 90% confidence interval and the lower confidence bound (LCB) that pricing uses, plus the flags (LOW_EVIDENCE, CELL_IMBALANCE, CONFLICT, RECALL_OPEN, ...) and the evidence tiers present (A measured, B observed, C history, D prior). Quote the interval, not the mean alone. If the vehicle has no stored appraisal the tool runs one first, so the first call for a fresh VIN is slightly slower. Unknown VIN => 404; do not invent numbers.",
+        "tags": ["battery"],
+        "parameters": [{ "$ref": "#/components/parameters/Vin" }],
+        "responses": {
+          "200": {
+            "description": "SoH with uncertainty, flags and evidence tiers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["vin", "soh_mean", "sigma", "ci90", "lcb"],
+                  "properties": {
+                    "vin": { "type": "string" },
+                    "synthetic": { "type": "boolean", "description": "True when the car is simulated (CLAUDE.md §2.4)." },
+                    "appraisal_id": { "type": "string", "format": "uuid" },
+                    "computed_at": { "type": "string", "format": "date-time" },
+                    "model_version": { "type": "string" },
+                    "soh_mean": { "type": "number", "description": "Fused State of Health, percent." },
+                    "sigma": { "type": "number", "description": "Standard deviation of the fused estimate, percent points." },
+                    "ci90": {
+                      "type": "object",
+                      "required": ["low", "high"],
+                      "properties": { "low": { "type": "number" }, "high": { "type": "number" } }
+                    },
+                    "lcb": { "type": "number", "description": "Lower 90% confidence bound; pricing uses this, not the mean." },
+                    "flags": { "type": "array", "items": { "type": "string" } },
+                    "evidence_tiers": { "type": "array", "items": { "type": "string", "enum": ["A", "B", "C", "D"] } },
+                    "route": { "type": "string", "enum": ["CPO", "RETAIL", "WHOLESALE", "SECOND_LIFE"] }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/agent/price_trade_in": {
+      "get": {
+        "operationId": "price_trade_in",
+        "summary": "The risk-aware trade-in offer for one VIN, with the reserve behind it.",
+        "description": "Use this for money questions: what should we pay for this car, why is the offer below book, how much of the offer is battery, how much is risk. Returns the mock vAuto book value, the battery adjustment, the risk reserve and the final offer in USD, plus the Evidence Bonus the customer could still unlock (for example by uploading charging history) and the disposition route. The offer is book + k*(LCB - cohort reference) - reserve, so a wide interval always shows up as a smaller offer. This tool never changes the stored price; it reports the latest appraisal. Unknown VIN => 404.",
+        "tags": ["pricing"],
+        "parameters": [{ "$ref": "#/components/parameters/Vin" }],
+        "responses": {
+          "200": {
+            "description": "The offer waterfall and the next Evidence Bonus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["vin", "soh_mean", "sigma", "v_book_usd", "battery_adj_usd", "reserve_usd", "offer_usd"],
+                  "properties": {
+                    "vin": { "type": "string" },
+                    "soh_mean": { "type": "number" },
+                    "sigma": { "type": "number" },
+                    "ci90": { "type": "object" },
+                    "lcb": { "type": "number" },
+                    "v_book_usd": { "type": "number", "description": "MOCK vAuto book value, USD." },
+                    "battery_adj_usd": { "type": "number", "description": "Battery adjustment, USD (may be negative)." },
+                    "reserve_usd": { "type": "number", "description": "Risk reserve held back for the chance of a warranty-floor breach, USD." },
+                    "offer_usd": { "type": "number", "description": "Final risk-aware trade-in offer, USD." },
+                    "soh_ref": { "type": "number", "description": "Cohort reference SoH for this model and age." },
+                    "coverage": { "type": "number", "description": "1 when the warranty still covers the resale horizon, else 0." },
+                    "p_below_floor": { "type": "number", "description": "Probability the pack is below the warranty floor at the horizon." },
+                    "evidence_bonus": {
+                      "type": "object",
+                      "properties": {
+                        "next_evidence": { "type": "string", "description": "charging | obd | none" },
+                        "next_achievable_bonus_usd": { "type": "number" }
+                      }
+                    },
+                    "route": { "type": "string", "enum": ["CPO", "RETAIL", "WHOLESALE", "SECOND_LIFE"] },
+                    "flags": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/agent/battery_timeline": {
+      "get": {
+        "operationId": "get_battery_timeline",
+        "summary": "How fast this pack is ageing, and where it will be at warranty end.",
+        "description": "Use this for trajectory and warranty questions: is this car degrading faster than normal, will it fall under the warranty floor, should we flag it for service. Returns the filtered ageing rate in SoH points per year (negative is normal), the projected SoH at warranty end with its sigma, the probability of breaching the warranty floor, and the warranty terms. Compare the rate with roughly -1.5 %/yr (Geotab fleet average) before calling a car an outlier. Unknown VIN => 404.",
+        "tags": ["battery", "warranty"],
+        "parameters": [{ "$ref": "#/components/parameters/Vin" }],
+        "responses": {
+          "200": {
+            "description": "Current state, ageing rate and the warranty-end forecast.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vin": { "type": "string" },
+                    "soh_mean": { "type": "number" },
+                    "sigma": { "type": "number" },
+                    "ci90": { "type": "object" },
+                    "rate_pct_per_year": { "type": "number", "description": "Filtered ageing rate, percent points per year." },
+                    "forecast_at_warranty_end": {
+                      "type": "object",
+                      "properties": {
+                        "t_years": { "type": "number" },
+                        "mean": { "type": "number" },
+                        "sigma": { "type": "number" }
+                      }
+                    },
+                    "p_below_floor": { "type": "number", "description": "Probability of being below the warranty SoH floor at warranty end." },
+                    "warranty": {
+                      "type": "object",
+                      "properties": {
+                        "ends_on": { "type": "string", "format": "date" },
+                        "soh_floor_pct": { "type": "number" },
+                        "years_remaining": { "type": "number" }
+                      }
+                    },
+                    "flags": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/agent/route_vehicle": {
+      "get": {
+        "operationId": "route_vehicle",
+        "summary": "Disposition decision for one VIN: CPO, RETAIL, WHOLESALE or SECOND_LIFE.",
+        "description": "Use this when the question is what to do with the car rather than what it is worth: send it to the CPO programme, retail it, wholesale it, or route the pack to second life. Returns the route and the ordered reasons that produced it (a cell imbalance or an LCB under the warranty floor forces SECOND_LIFE; a wide interval pushes to WHOLESALE). Do not re-derive the route from SoH yourself — the router encodes the business rules.",
+        "tags": ["routing"],
+        "parameters": [{ "$ref": "#/components/parameters/Vin" }],
+        "responses": {
+          "200": {
+            "description": "Route, reasons and the evidence that decided it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["vin", "route", "reasons"],
+                  "properties": {
+                    "vin": { "type": "string" },
+                    "route": { "type": "string", "enum": ["CPO", "RETAIL", "WHOLESALE", "SECOND_LIFE"] },
+                    "reasons": { "type": "array", "items": { "type": "string" } },
+                    "soh_mean": { "type": "number" },
+                    "sigma": { "type": "number" },
+                    "lcb": { "type": "number" },
+                    "ci_half_width": { "type": "number", "description": "Half-width of the 90% CI; the router uses it for the certainty gates." },
+                    "flags": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/agent/alerts": {
+      "get": {
+        "operationId": "list_alerts",
+        "summary": "Open service-lane alerts across the inventory.",
+        "description": "Use this for portfolio questions: which cars need attention today, which are at risk of overpaying, which warranty windows are closing. Returns the open alerts only (WARRANTY_WINDOW, ACQUISITION_SIGNAL, AGEING_OUTLIER, CONFLICT_REVIEW), newest first, each with the VIN, the message and the value behind it. Call estimate_battery or price_trade_in on a VIN to get the full picture behind an alert.",
+        "tags": ["alerts"],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open alerts, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["count", "alerts"],
+                  "properties": {
+                    "count": { "type": "integer" },
+                    "alerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "format": "uuid" },
+                          "vin": { "type": "string" },
+                          "type": { "type": "string", "enum": ["WARRANTY_WINDOW", "ACQUISITION_SIGNAL", "AGEING_OUTLIER", "CONFLICT_REVIEW"] },
+                          "message": { "type": "string" },
+                          "value": { "type": "number" },
+                          "created_at": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  }
+}

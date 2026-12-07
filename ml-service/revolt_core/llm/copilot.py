@@ -19,7 +19,7 @@ from typing import Any
 from revolt_core.llm.guardrail import check_text
 from revolt_core.llm.prompts import load_prompt
 from revolt_core.llm.protocol import LLMClient, LLMError
-from revolt_core.llm.templates import copilot_answer, not_available
+from revolt_core.llm.templates import copilot_answer
 from revolt_core.llm.tools import TOOL_NAMES, CopilotTools, ToolOutcome
 
 __all__ = ["Copilot", "CopilotEvent"]
@@ -184,7 +184,9 @@ class Copilot:
             outcomes.append(outcome)
             yield CopilotEvent("tool", outcome.as_event())
 
-        text_answer = copilot_answer(question, [outcome.as_event() for outcome in outcomes], tools.appraisal)
+        text_answer = copilot_answer(
+            question, [outcome.as_event() for outcome in outcomes], tools.appraisal
+        )
         yield from self._emit_answer(text_answer, guardrail_triggered=False)
 
     def _finalise(
@@ -220,9 +222,10 @@ class Copilot:
             outcome = tools.run("get_appraisal", {})
             outcomes = [outcome]
             yield CopilotEvent("tool", outcome.as_event())
-        text = copilot_answer(question, [outcome.as_event() for outcome in outcomes], tools.appraisal)
-        if text == not_available():
-            text = not_available()
+        text = copilot_answer(
+            question, [outcome.as_event() for outcome in outcomes], tools.appraisal
+        )
+
         yield from self._emit_answer(text, guardrail_triggered=guardrail)
 
     def _emit_answer(self, text: str, *, guardrail_triggered: bool) -> Iterator[CopilotEvent]:

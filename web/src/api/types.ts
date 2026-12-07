@@ -330,6 +330,24 @@ export const inventoryRowSchema = z.object({
 });
 export type InventoryRow = z.infer<typeof inventoryRowSchema>;
 
+/** One agent tool invocation from the audit trail (Orchestration → Agent calls). */
+export const agentCallSchema = z.object({
+  id: z.string(),
+  actor: z.string(),
+  at: z.string(),
+  details: z
+    .object({
+      tool: z.string().optional(),
+      vin: z.string().optional(),
+      route: z.string().optional(),
+      count: num.optional(),
+      soh_mean: num.optional(),
+      offer_usd: num.optional(),
+    })
+    .passthrough(),
+});
+export type AgentCall = z.infer<typeof agentCallSchema>;
+
 export const timelineReadingSchema = z.object({
   tYears: num,
   soh: num,

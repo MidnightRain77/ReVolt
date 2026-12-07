@@ -12,5 +12,10 @@ public enum AuditAction {
   CUSTOMER_EVIDENCE_UPLOAD,
   ACQUISITION_LEAD_SENT,
   /** An explanation was generated; the audit details record whether the guardrail tripped. */
-  EXPLAIN
+  EXPLAIN,
+  /**
+   * An orchestrator agent called one tool (CLAUDE.md §15). The actor is {@code agent:<name>} and
+   * the details carry the tool, the VIN and the answer the tool gave.
+   */
+  AGENT_TOOL_INVOCATION
 }

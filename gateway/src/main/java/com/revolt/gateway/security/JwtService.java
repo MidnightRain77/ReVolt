@@ -31,6 +31,11 @@ public class JwtService {
   private static final String TYPE_CLAIM = "typ";
   private static final String USER_ID_CLAIM = "uid";
   private static final String ROLE_CLAIM = "role";
+  private static final String SCOPE_CLAIM = "scope";
+
+  /** Scope carried by a service-account token; agent endpoints require the AGENT role too. */
+  public static final String AGENT_SCOPE = "agent";
+
   private static final int MIN_SECRET_BYTES = 32;
 
   private final SecretKey key;
@@ -89,6 +94,7 @@ public class JwtService {
         .subject(user.getEmail())
         .claim(USER_ID_CLAIM, user.getId().toString())
         .claim(ROLE_CLAIM, user.getRole().name())
+        .claim(SCOPE_CLAIM, user.getRole() == Role.AGENT ? AGENT_SCOPE : "user")
         .claim(TYPE_CLAIM, type)
         .id(UUID.randomUUID().toString())
         .issuedAt(Date.from(now))
@@ -112,11 +118,12 @@ public class JwtService {
     return new TokenClaims(
         UUID.fromString(claims.get(USER_ID_CLAIM, String.class)),
         claims.getSubject(),
-        Role.valueOf(claims.get(ROLE_CLAIM, String.class)));
+        Role.valueOf(claims.get(ROLE_CLAIM, String.class)),
+        claims.get(SCOPE_CLAIM, String.class));
   }
 
   /** The signed identity carried by a verified token. */
-  public record TokenClaims(UUID userId, String email, Role role) {}
+  public record TokenClaims(UUID userId, String email, Role role, String scope) {}
 
   /** A freshly minted token pair; {@code expiresInSeconds} describes the access token. */
   public record IssuedTokens(String accessToken, String refreshToken, long expiresInSeconds) {}
