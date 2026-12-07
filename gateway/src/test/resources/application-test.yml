@@ -38,6 +38,10 @@ revolt:
     appraiser-email: appraiser@test.local
     appraiser-password: appraiser-password
   demo-mode: true
+  events:
+    # No Redis in tests: the same SET NX semantics run against an in-process set.
+    idempotency-store: memory
+    await-timeout: PT5S
   ml:
     # A WireMock server on a fixed port, started by AbstractIntegrationTest.
     base-url: http://localhost:18081

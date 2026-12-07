@@ -168,6 +168,8 @@ def appraise(
     spec: VehicleSpec,
     model: ResidualModel | None = None,
     prior_ml_override: EvidenceSource | None = None,
+    v_book_override: float | None = None,
+    soh_ref_override: float | None = None,
 ) -> AppraisalResult:
     """Run the whole §7 pipeline for one vehicle and return the appraisal record.
 
@@ -181,6 +183,9 @@ def appraise(
         prior_ml_override: Replace the prior+ML source with this explicit one (the API's
             ``vocabulary``/pinned-model escape hatch); everything else is still derived from
             the evidence. Used by the ml-service estimate endpoint and its golden tests.
+        v_book_override: Use this book value instead of pricing it from MSRP and mileage (the
+            gateway's MOCK vAuto adapter calls the book-value endpoint itself).
+        soh_ref_override: Use this cohort ``SoH_ref`` instead of looking it up in the bundle.
 
     Returns:
         :class:`~revolt_core.types.AppraisalResult` with the fusion, flags, SHAP contributions,
@@ -290,8 +295,16 @@ def appraise(
     def forecast_at(t_years: float) -> tuple[float, float]:
         return forecast(timeline, age + max(t_years, 0.0), cfg)
 
-    v_book = book_value(spec.msrp_usd, age, vehicle_facts.odometer_miles, cfg=cfg)
-    soh_ref = _soh_ref(artefacts.cohort, spec.ev_model_id, age, prior.soh0)
+    v_book = (
+        v_book_override
+        if v_book_override is not None
+        else book_value(spec.msrp_usd, age, vehicle_facts.odometer_miles, cfg=cfg)
+    )
+    soh_ref = (
+        soh_ref_override
+        if soh_ref_override is not None
+        else _soh_ref(artefacts.cohort, spec.ev_model_id, age, prior.soh0)
+    )
     offer = price(
         fusion,
         forecast_at,

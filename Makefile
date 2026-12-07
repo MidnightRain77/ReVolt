@@ -50,15 +50,21 @@ fmt: ## Auto-fix lint issues and format Python
 	$(UV) run ruff check --fix .
 	$(UV) run black .
 
-seed: ## Generate the synthetic fleet (N, SEED) and the four demo cars
-	$(UV) run python -m simulator.generate_fleet --n $(N) --seed $(SEED)
-	$(UV) run python -m simulator.demo
+seed: ## Export 300 fleet vehicles + the demo cars and import them into the running stack
+	$(UV) run python scripts/export_seed.py --n 300 --seed $(SEED)
+	$(COMPOSE) up -d postgres redis ml-service
+	$(COMPOSE) run --rm -e SEED_DATA_EXIT_AFTER=true gateway
 
 train: ## Train the ML artefacts (residual + quantiles, cohort refs, k) into ml-service/artifacts/
 	cd ml-service && $(UV) run --group train python -m training.pipeline
 
-reset: ## TODO (Phase 1): wipe generated data and volumes, then re-create
-	@echo "reset: not implemented yet — Phase 1 (drop volumes pgdata/redisdata/redpandadata)."
+reset: ## Wipe volumes, regenerate the seed bundle and start a freshly seeded stack
+	@test -f data/synthetic/vehicles.parquet || \
+		$(UV) run python -m simulator.generate_fleet --n 5000 --seed $(SEED)
+	@test -f data/demo/demo_cars.json || $(UV) run python -m simulator.demo
+	$(COMPOSE) down -v
+	$(UV) run python scripts/export_seed.py --n 300 --seed $(SEED)
+	$(COMPOSE) up -d --build --wait --wait-timeout 300
 
 eval: ## TODO (Phase 6): run the evaluation report
 	@echo "eval: not implemented yet — runs eval/run_eval.py in Phase 6."

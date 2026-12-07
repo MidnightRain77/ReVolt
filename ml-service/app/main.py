@@ -29,7 +29,7 @@ from revolt_core.residual import DEFAULT_ARTIFACTS_DIR, load_model
 from app import __version__
 from app.errors import problem_response, register_exception_handlers
 from app.logging import LOGGER_NAME, request_id_var, setup_logging
-from app.routers import appraisal, health, mock, timeline
+from app.routers import appraisal, health, mock, reference, sim, timeline
 from app.service import ServiceContext
 from app.settings import Settings
 
@@ -43,6 +43,10 @@ TAGS_METADATA: list[dict[str, Any]] = [
     {
         "name": "timeline",
         "description": "The §7.6 two-state Kalman filter used by the service lane.",
+    },
+    {
+        "name": "reference",
+        "description": "Cohort SoH reference tables the gateway caches (§7.7).",
     },
     {
         "name": "health",
@@ -180,6 +184,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(health.router)
     application.include_router(appraisal.router)
     application.include_router(timeline.router)
+    application.include_router(reference.router)
+    application.include_router(sim.router)
     application.include_router(mock.router)
     return application
 

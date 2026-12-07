@@ -43,7 +43,8 @@ public class MlClient {
   private final Duration timeout;
   private final int retries;
 
-  public MlClient(MlProperties properties) {
+  public MlClient(
+      MlProperties properties, com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
     this.timeout = properties.timeout();
     this.retries = Math.max(0, properties.retries());
     this.circuitBreaker =
@@ -65,16 +66,30 @@ public class MlClient {
                 (int) Math.min(1000, Math.max(1, timeout.toMillis())))
             .responseTimeout(timeout);
 
+    // The application's ObjectMapper (JavaTimeModule, ISO-8601 dates) must drive the wire format:
+    // WebClient's own default encoder writes LocalDate as [2026,12,8], which the ml-service's
+    // Pydantic `date` fields reject with a 422.
+    var encoder =
+        new org.springframework.http.codec.json.Jackson2JsonEncoder(
+            objectMapper, MediaType.APPLICATION_JSON);
+    var decoder =
+        new org.springframework.http.codec.json.Jackson2JsonDecoder(
+            objectMapper, MediaType.APPLICATION_JSON);
+
     this.client =
         WebClient.builder()
             .baseUrl(properties.baseUrl())
             .clientConnector(new ReactorClientHttpConnector(httpClient))
-            .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(4 * 1024 * 1024))
+            .codecs(
+                codecs -> {
+                  codecs.defaultCodecs().maxInMemorySize(4 * 1024 * 1024);
+                  codecs.defaultCodecs().jackson2JsonEncoder(encoder);
+                  codecs.defaultCodecs().jackson2JsonDecoder(decoder);
+                })
             .build()
             .mutate()
             .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
             .build();
-
   }
 
   /** {@code POST /v1/appraise}: the full §7 pipeline for one vehicle. */
@@ -85,6 +100,61 @@ public class MlClient {
   /** {@code POST /v1/mock/vauto/book-value}: the MOCK vAuto valuation. */
   public MlDtos.BookValueResponse bookValue(MlDtos.BookValueRequest request) {
     return post("/v1/mock/vauto/book-value", request, MlDtos.BookValueResponse.class);
+  }
+
+  /** {@code POST /v1/sim/next-obd}: the simulator's next plausible OBD reading (§7.6). */
+  public MlDtos.SimNextObdResponse nextObd(MlDtos.SimNextObdRequest request) {
+    return post("/v1/sim/next-obd", request, MlDtos.SimNextObdResponse.class);
+  }
+
+  /** {@code GET /v1/reference/cohort}: the cohort SoH_ref table, cached by the caller. */
+  public MlDtos.CohortResponse cohort() {
+    return get("/v1/reference/cohort", MlDtos.CohortResponse.class);
+  }
+
+  private <T> T get(String path, Class<T> type) {
+    Mono<T> call =
+        client
+            .get()
+            .uri(path)
+            .retrieve()
+            .onStatus(
+                HttpStatusCode::isError,
+                response ->
+                    response
+                        .bodyToMono(String.class)
+                        .defaultIfEmpty("")
+                        .flatMap(
+                            text ->
+                                Mono.error(new MlRejectedException(response.statusCode(), text))))
+            .bodyToMono(type)
+            .timeout(timeout)
+            .retryWhen(
+                Retry.max(retries)
+                    .filter(MlClient::isRetryable)
+                    .onRetryExhaustedThrow((spec, signal) -> signal.failure()))
+            .transformDeferred(CircuitBreakerOperator.of(circuitBreaker));
+
+    try {
+      T response = call.block();
+      if (response == null) {
+        throw unavailable("ml-service returned an empty response", null);
+      }
+      return response;
+    } catch (MlRejectedException ex) {
+      log.warn("ml-service rejected GET {} with {}", path, ex.status);
+      throw new ApiException(
+          HttpStatus.BAD_GATEWAY,
+          "ML_REJECTED",
+          "The compute service could not serve the reference table");
+    } catch (CallNotPermittedException ex) {
+      throw unavailable(
+          "The compute service is unavailable (circuit open); retry in a few seconds", ex);
+    } catch (ApiException ex) {
+      throw ex;
+    } catch (RuntimeException ex) {
+      throw unavailable("The compute service is unavailable; retry in a few seconds", ex);
+    }
   }
 
   private <T> T post(String path, Object body, Class<T> type) {
@@ -103,8 +173,7 @@ public class MlClient {
                         .defaultIfEmpty("")
                         .flatMap(
                             text ->
-                                Mono.error(
-                                    new MlRejectedException(response.statusCode(), text))))
+                                Mono.error(new MlRejectedException(response.statusCode(), text))))
             .bodyToMono(type)
             .timeout(timeout)
             .retryWhen(
@@ -126,8 +195,8 @@ public class MlClient {
           "ML_REJECTED",
           "The compute service could not process this appraisal; the request was not stored");
     } catch (CallNotPermittedException ex) {
-      throw unavailable("The compute service is unavailable (circuit open); retry in a few seconds",
-          ex);
+      throw unavailable(
+          "The compute service is unavailable (circuit open); retry in a few seconds", ex);
     } catch (ApiException ex) {
       throw ex;
     } catch (RuntimeException ex) {

@@ -3,7 +3,6 @@ package com.revolt.gateway.adapters;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.revolt.gateway.config.AdapterProperties;
-import com.revolt.gateway.vehicle.VehicleRepository;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -68,8 +67,7 @@ public class NhtsaRecallAdapter implements RecallAdapter {
   @Override
   public RecallLookup lookup(RecallQuery query) {
     if (query.synthetic()) {
-      return new RecallLookup(
-          seeded.lookup(query), "seeded demo list (synthetic vehicle)", true);
+      return new RecallLookup(seeded.lookup(query), "seeded demo list (synthetic vehicle)", true);
     }
     String key =
         query.make().toLowerCase(java.util.Locale.ROOT)
@@ -82,8 +80,7 @@ public class NhtsaRecallAdapter implements RecallAdapter {
       return new RecallLookup(parse(json), "NHTSA", false);
     } catch (RuntimeException ex) {
       log.warn("NHTSA recall lookup failed for {}: {}", key, ex.toString());
-      return new RecallLookup(
-          seeded.lookup(query), "seeded demo list (NHTSA unreachable)", true);
+      return new RecallLookup(seeded.lookup(query), "seeded demo list (NHTSA unreachable)", true);
     }
   }
 

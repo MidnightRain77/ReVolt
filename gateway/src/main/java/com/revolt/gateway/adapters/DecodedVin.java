@@ -7,8 +7,8 @@ import java.util.Optional;
  * A VIN decode result.
  *
  * @param source who answered — "NHTSA vPIC" or the local catalogue
- * @param fallback true when the external decoder was disabled or failed and catalogue data was
- *     used instead
+ * @param fallback true when the external decoder was disabled or failed and catalogue data was used
+ *     instead
  */
 public record DecodedVin(
     String vin,

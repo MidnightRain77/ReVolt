@@ -26,9 +26,9 @@ import org.hibernate.type.SqlTypes;
 /**
  * A stored scoring result (CLAUDE.md §6 {@code appraisal}).
  *
- * <p>Entity only for this phase: the appraisal pipeline (estimate → offer → route → explain) lands
- * with the ml-service wiring. The columns already carry what §13 requires for auditability — the
- * model version, config hash, actor and the full flags/contributions/forecast/offer JSON.
+ * <p>The columns carry what §13 requires for auditability — the model version, config hash, actor,
+ * the evidence ids and the full flags/contributions/forecast/offer JSON — plus the complete
+ * ml-service payload, which is what the vehicle page and the public offer render.
  */
 @Entity
 @Table(name = "appraisal")
@@ -91,6 +91,16 @@ public class Appraisal {
 
   @Column(name = "explanation_text", length = 4000)
   private String explanationText;
+
+  /** Every evidence row this appraisal used (CLAUDE.md §13). */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "evidence_ids", nullable = false, columnDefinition = "jsonb")
+  private JsonNode evidenceIds;
+
+  /** The complete ml-service response, so every client renders the numbers that were scored. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(nullable = false, columnDefinition = "jsonb")
+  private JsonNode payload;
 
   @PrePersist
   void stampCreatedAt() {

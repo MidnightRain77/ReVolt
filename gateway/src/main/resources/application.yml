@@ -34,6 +34,25 @@ spring:
       url: ${REDIS_URL:redis://localhost:6379/0}
       timeout: 2s
 
+  # Kafka API via Redpanda (CLAUDE.md §4, §10). The broker is only contacted when the event
+  # flow is enabled or a message is actually published, so a broker-less local run still boots.
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      properties:
+        isolation.level: read_committed
+    listener:
+      ack-mode: record
+
   cache:
     # Redis in the stack; `simple` keeps the unit/integration tests free of a second container.
     type: ${SPRING_CACHE_TYPE:redis}
@@ -97,6 +116,16 @@ revolt:
     appraiser-password: ${SEED_APPRAISER_PASSWORD:}
   demo-mode: ${DEMO_MODE:false}
 
+  # Event-driven orchestration (CLAUDE.md §4, §10, §7.6). When disabled, evidence is re-scored
+  # synchronously through the same code path, so results are identical without a broker.
+  events:
+    enabled: ${EVENTS_ENABLED:false}
+    consumer-group: ${EVENTS_CONSUMER_GROUP:revolt-rescorer}
+    idempotency-store: ${EVENTS_IDEMPOTENCY_STORE:redis}
+    idempotency-ttl: ${EVENTS_IDEMPOTENCY_TTL:PT24H}
+    await-timeout: ${EVENTS_AWAIT_TIMEOUT:PT8S}
+    sim-horizon-years: ${EVENTS_SIM_HORIZON_YEARS:0.5}
+
   # Stateless compute service (CLAUDE.md §4). Two-second budget: an appraisal must fail fast
   # rather than hang a dealer's screen.
   ml:
@@ -123,8 +152,20 @@ revolt:
     # HMAC key for Battery Health Certificates; a secret shorter than 32 bytes aborts startup.
     hmac-secret: ${CERT_HMAC_SECRET:}
 
+  appraisal:
+    # Assumptions used when the stored evidence cannot supply a model feature (§7.3).
+    default-avg-parked-soc: ${APPRAISAL_DEFAULT_AVG_PARKED_SOC:70}
+    annual-miles-floor: ${APPRAISAL_ANNUAL_MILES_FLOOR:1000}
+    annual-miles-cap: ${APPRAISAL_ANNUAL_MILES_CAP:50000}
+
+  customer-link:
+    # Public offer links expire after this; tokens are stored only as SHA-256 hashes.
+    ttl: ${CUSTOMER_LINK_TTL:P7D}
+
   seed-data:
     file: ${SEED_DATA_FILE:data/synthetic/seed.json}
+    enabled: ${SEED_ON_BOOT:false}
+    exit-after-seed: ${SEED_DATA_EXIT_AFTER:false}
 
 logging:
   level:

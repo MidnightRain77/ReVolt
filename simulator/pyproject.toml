@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "ReVolt simulator: reproducible synthetic EV fleet, evidence and service-visit events"
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "kafka-python==2.2.15",
     "matplotlib==3.11.2",
     "numpy==2.4.6",
     "pandas==3.1.2",

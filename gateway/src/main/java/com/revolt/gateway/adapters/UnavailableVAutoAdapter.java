@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
  * Fails startup when {@code ADAPTERS_VAUTO_MODE=real}.
  *
  * <p>There is no vAuto partner credential in this prototype, and a silently faked "real" valuation
- * would be worse than an honest refusal: the stack stops with a message naming the missing
- * contract instead of pricing trade-ins off an unimplemented adapter.
+ * would be worse than an honest refusal: the stack stops with a message naming the missing contract
+ * instead of pricing trade-ins off an unimplemented adapter.
  */
 @Component
 @ConditionalOnProperty(name = "revolt.adapters.vauto", havingValue = "real")

@@ -6,9 +6,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.Cache;
+import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.interceptor.CacheErrorHandler;
-import org.springframework.cache.interceptor.CachingConfigurer;
 import org.springframework.cache.interceptor.SimpleCacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,12 +22,12 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 /**
  * Caching (CLAUDE.md §13: Redis for cohort statistics and reference lookups).
  *
- * <p>Two caches, both 24 h: NHTSA VIN decodes and recalls, which change rarely, and cohort
- * SoH references, which are fixed by the loaded model bundle. Tests run with
- * {@code spring.cache.type=simple}, so this bean is only created for Redis.
+ * <p>Two caches, both 24 h: NHTSA VIN decodes and recalls, which change rarely, and cohort SoH
+ * references, which are fixed by the loaded model bundle. Tests run with {@code
+ * spring.cache.type=simple}, so this bean is only created for Redis.
  *
- * <p>A cache failure must never fail an appraisal: {@link LenientCacheErrorHandler} logs and
- * treats the entry as a miss.
+ * <p>A cache failure must never fail an appraisal: {@link LenientCacheErrorHandler} logs and treats
+ * the entry as a miss.
  */
 @Configuration
 @EnableCaching
@@ -46,8 +46,7 @@ public class CacheConfig implements CachingConfigurer {
         RedisCacheConfiguration.defaultCacheConfig()
             .entryTtl(Duration.ofHours(24))
             .disableCachingNullValues()
-            .serializeKeysWith(
-                SerializationPair.fromSerializer(new StringRedisSerializer()))
+            .serializeKeysWith(SerializationPair.fromSerializer(new StringRedisSerializer()))
             .serializeValuesWith(
                 SerializationPair.fromSerializer(new GenericJackson2JsonRedisSerializer()));
 
@@ -75,7 +74,8 @@ public class CacheConfig implements CachingConfigurer {
     }
 
     @Override
-    public void handleCachePutError(RuntimeException exception, Cache cache, Object key, Object value) {
+    public void handleCachePutError(
+        RuntimeException exception, Cache cache, Object key, Object value) {
       log.warn("Cache {} put failed for {}: {}", cache.getName(), key, exception.getMessage());
     }
 

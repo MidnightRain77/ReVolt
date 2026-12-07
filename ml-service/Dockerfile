@@ -46,8 +46,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Non-root runtime user (fixed uid/gid, so a compose volume stays readable).
-RUN groupadd --system --gid 1001 revolt \
+# libgomp1 is LightGBM's OpenMP runtime; python:3.11-slim does not ship it, and without it the
+# model import fails with "libgomp.so.1: cannot open shared object file".
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 1001 revolt \
     && useradd --system --uid 1001 --gid revolt --no-create-home revolt
 
 COPY --from=builder --chown=root:root /app/.venv /app/.venv

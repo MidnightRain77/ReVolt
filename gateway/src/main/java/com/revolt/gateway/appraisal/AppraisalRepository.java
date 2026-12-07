@@ -11,4 +11,6 @@ public interface AppraisalRepository extends JpaRepository<Appraisal, UUID> {
   List<Appraisal> findByVehicleVinOrderByCreatedAtDesc(String vin);
 
   Optional<Appraisal> findFirstByVehicleVinOrderByCreatedAtDesc(String vin);
+
+  List<Appraisal> findAllByOrderByCreatedAtDesc();
 }

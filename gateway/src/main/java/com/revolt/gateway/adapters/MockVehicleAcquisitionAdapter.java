@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 /**
- * MOCK Vehicle Acquisition AI: POSTs the lead to the gateway's own receiver
- * ({@code /api/mock/vehicle-acquisition/leads}), which stores it so the integration is inspectable
- * rather than disappearing into a webhook.
+ * MOCK Vehicle Acquisition AI: POSTs the lead to the gateway's own receiver ({@code
+ * /api/mock/vehicle-acquisition/leads}), which stores it so the integration is inspectable rather
+ * than disappearing into a webhook.
  */
 @Component
 @ConditionalOnProperty(

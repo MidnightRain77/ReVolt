@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Tekion / government integrations (CLAUDE.md §10). Every adapter is an interface with a mock and
- * a "real" implementation; the mode selects which bean is created.
+ * Tekion / government integrations (CLAUDE.md §10). Every adapter is an interface with a mock and a
+ * "real" implementation; the mode selects which bean is created.
  *
  * @param vauto {@code mock} (the ml-service formula) or {@code real} (not available; fail-closed)
  * @param dms {@code mock} (seeded repair orders) or {@code real} (not available)

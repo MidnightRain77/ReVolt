@@ -25,7 +25,7 @@
     <resilience4j.version>2.2.0</resilience4j.version>
     <wiremock.version>3.13.1</wiremock.version>
     <spotless.version>2.44.3</spotless.version>
-    <google-java-format.version>1.25.2</google-java-format.version>
+    <google-java-format.version>1.28.0</google-java-format.version>
   </properties>
 
   <dependencies>
@@ -56,6 +56,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
+
+    <!-- Event-driven re-scoring (CLAUDE.md §4, §10): Kafka API via Redpanda. -->
+    <dependency>
+      <groupId>org.springframework.kafka</groupId>
+      <artifactId>spring-kafka</artifactId>
     </dependency>
 
     <dependency>
@@ -139,6 +145,11 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>kafka</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.wiremock</groupId>
       <artifactId>wiremock-standalone</artifactId>
       <version>${wiremock.version}</version>
@@ -148,6 +159,28 @@
 
   <build>
     <plugins>
+      <plugin>
+        <!--
+          Lombok generates the entity accessors. JDK 23+ no longer runs annotation processors
+          discovered on the classpath implicitly, so the processor is declared explicitly and
+          `-proc:full` keeps the build identical on JDK 21 and 25.
+        -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs>
+            <arg>-proc:full</arg>
+          </compilerArgs>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>org.projectlombok</groupId>
+              <artifactId>lombok</artifactId>
+              <version>${lombok.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
+      </plugin>
+
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>

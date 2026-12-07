@@ -1,7 +1,5 @@
 package com.revolt.gateway.adapters;
 
-import java.util.Optional;
-
 /** One NHTSA recall campaign relevant to a model year (CLAUDE.md §10). */
 public record RecallRecord(
     String campaign, String component, String summary, String remedy, boolean batteryRelated) {
@@ -10,8 +8,7 @@ public record RecallRecord(
    * A recall counts as {@code RECALL_OPEN} only when its component text names the high-voltage or
    * traction battery: a seat-belt or lighting campaign must not block CPO eligibility.
    */
-  public static RecallRecord of(
-      String campaign, String component, String summary, String remedy) {
+  public static RecallRecord of(String campaign, String component, String summary, String remedy) {
     return new RecallRecord(
         campaign, component, summary, remedy, mentionsHighVoltageBattery(component));
   }

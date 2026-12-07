@@ -59,6 +59,8 @@ def _appraise(payload: AppraisalRequest, context: ServiceContext):
         spec=spec,
         model=context.model,
         prior_ml_override=override,
+        v_book_override=payload.v_book_usd,
+        soh_ref_override=payload.soh_ref,
     )
     return facts, spec, result
 

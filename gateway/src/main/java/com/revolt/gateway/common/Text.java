@@ -10,9 +10,9 @@ public final class Text {
   private Text() {}
 
   /**
-   * Catalogue slug for a make and model, e.g. {@code Volkswagen} + {@code ID.4} →
-   * {@code volkswagen-id-4}. This is the key the ml-service's cohort table is built on, so it must
-   * match {@code ev_models.csv} exactly; {@code EvModelSlugTest} pins every catalogue row.
+   * Catalogue slug for a make and model, e.g. {@code Volkswagen} + {@code ID.4} → {@code
+   * volkswagen-id-4}. This is the key the ml-service's cohort table is built on, so it must match
+   * {@code ev_models.csv} exactly; {@code EvModelSlugTest} pins every catalogue row.
    */
   public static String slug(String make, String model) {
     String raw = (make == null ? "" : make) + "-" + (model == null ? "" : model);

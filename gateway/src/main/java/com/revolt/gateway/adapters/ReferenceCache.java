@@ -24,4 +24,9 @@ public class ReferenceCache {
   public String recalls(String key, Supplier<String> loader) {
     return loader.get();
   }
+
+  @Cacheable(cacheNames = CacheConfig.COHORT_CACHE, key = "#key")
+  public String cohort(String key, Supplier<String> loader) {
+    return loader.get();
+  }
 }

@@ -20,6 +20,8 @@ __all__ = [
     "BookValueRequest",
     "BookValueResponse",
     "Ci90Out",
+    "CohortCellOut",
+    "CohortResponse",
     "ContributionOut",
     "EstimateIn",
     "EstimateResponse",
@@ -49,6 +51,8 @@ __all__ = [
     "StageIn",
     "TimelineAlertOut",
     "TimelineForecastRequest",
+    "SimNextObdRequest",
+    "SimNextObdResponse",
     "TimelineForecastResponse",
     "TimelineUpdateRequest",
     "VehicleIn",
@@ -297,6 +301,20 @@ class AppraisalRequest(_Strict):
         description=(
             "Optional explicit prior+ML source, for callers that already hold a pinned model "
             "output. Charging, OBD and partner sources are still derived from the evidence."
+        ),
+    )
+    v_book_usd: float | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Book value supplied by the caller (the gateway's MOCK vAuto adapter). Omit to price "
+            "it from MSRP and mileage in this service."
+        ),
+    )
+    soh_ref: float | None = Field(
+        default=None,
+        description=(
+            "Cohort SoH_ref supplied by the caller. Omit to look it up in the model bundle."
         ),
     )
 
@@ -603,6 +621,24 @@ class AppraisalResponse(_Strict):
     config_hash: str = Field(description="SHA-256 of config/revolt.yaml.")
 
 
+class CohortCellOut(_Strict):
+    """One ``(model, age_year)`` cohort reference cell (§7.7 ``SoH_ref``)."""
+
+    model: str = Field(description="Catalogue model id.")
+    age_year: int = Field(description="Completed years since in-service.")
+    soh_ref: float = Field(description="Median predicted SoH for the cell or the model.")
+    n_vehicles: int = Field(description="Fleet vehicles behind the cell.")
+    source: str = Field(description="'cohort' or 'model_fallback'.")
+
+
+class CohortResponse(_Strict):
+    """The cohort table the gateway caches to price the offer without a second model call."""
+
+    model_version: str = Field(description="Model artefact version the table belongs to.")
+    k_usd_per_soh_pt: float = Field(description="Fitted USD per SoH point.")
+    cells: list[CohortCellOut] = Field(description="One row per model and completed year of age.")
+
+
 class KalmanStateOut(_Strict):
     """The filter state after an update, or the input state for a forecast."""
 
@@ -612,6 +648,24 @@ class KalmanStateOut(_Strict):
     p_soh: float = Field(description="P00, the SoH variance.")
     p_cross: float = Field(description="P01, the SoH/rate covariance.")
     p_rate: float = Field(description="P11, the rate variance.")
+
+
+class SimNextObdRequest(_Strict):
+    """DEMO_MODE service visit: ask for the next plausible OBD reading (§7.6 forecast)."""
+
+    t_years: float = Field(ge=0, description="Timeline time of the stored state.")
+    soh: float = Field(ge=0, le=100, description="Filtered SoH of the stored state.")
+    rate: float = Field(le=0, description="Filtered ageing rate, %/yr.")
+    sigma: float = Field(gt=0, description="Filtered SoH σ.")
+    horizon_years: float = Field(gt=0, le=5, description="How far ahead to simulate.")
+
+
+class SimNextObdResponse(_Strict):
+    """The simulated reading, labelled synthetic by the caller."""
+
+    soce_pct: float = Field(description="Simulated SoH the OBD would report.")
+    sigma: float = Field(description="Forecast σ at the reading.")
+    t_years: float = Field(description="Timeline time of the simulated reading.")
 
 
 class TimelineForecastResponse(_Strict):

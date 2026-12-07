@@ -6,8 +6,6 @@ import com.revolt.gateway.vehicle.Vehicle;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -35,9 +33,9 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 public class Certificate {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
-  private UUID id;
+  // Assigned by the service: the certificate id is part of the signed payload, so it must exist
+  // before the signature is computed.
+  @Id private UUID id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "vehicle_id", nullable = false)

@@ -10,5 +10,4 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     id}
  */
 @ConfigurationProperties("revolt")
-public record PublicProperties(
-    @DefaultValue("http://localhost:5173") String publicBaseUrl) {}
+public record PublicProperties(@DefaultValue("http://localhost:5173") String publicBaseUrl) {}

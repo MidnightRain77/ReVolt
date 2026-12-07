@@ -7,6 +7,7 @@ import com.revolt.gateway.audit.AuditAction;
 import com.revolt.gateway.audit.AuditService;
 import com.revolt.gateway.common.ApiException;
 import com.revolt.gateway.common.BadRequestException;
+import com.revolt.gateway.events.EvidenceEventPublisher;
 import com.revolt.gateway.vehicle.Vehicle;
 import com.revolt.gateway.vehicle.VehicleService;
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +43,7 @@ public class EvidenceService {
   private final ChargeSessionsCsvParser csvParser;
   private final EvidencePayloadValidator payloadValidator;
   private final ObjectMapper objectMapper;
+  private final EvidenceEventPublisher events;
 
   public EvidenceService(
       EvidenceRepository evidence,
@@ -48,13 +51,15 @@ public class EvidenceService {
       AuditService auditService,
       ChargeSessionsCsvParser csvParser,
       EvidencePayloadValidator payloadValidator,
-      ObjectMapper objectMapper) {
+      ObjectMapper objectMapper,
+      EvidenceEventPublisher events) {
     this.evidence = evidence;
     this.vehicles = vehicles;
     this.auditService = auditService;
     this.csvParser = csvParser;
     this.payloadValidator = payloadValidator;
     this.objectMapper = objectMapper;
+    this.events = events;
   }
 
   @Transactional
@@ -77,7 +82,25 @@ public class EvidenceService {
             capturedAt,
             actor,
             null);
-    return response(saved, null);
+    UUID eventId = publish(saved, request.sourceLabel(), actor);
+    return response(saved, null, eventId);
+  }
+
+  /**
+   * Stores evidence that arrived on the event bus from an external producer. Unlike the HTTP paths
+   * this does not publish another event, so the consumer cannot loop on its own output.
+   */
+  @Transactional
+  public Evidence storeExternal(
+      String vin,
+      EvidenceType type,
+      com.fasterxml.jackson.databind.JsonNode payload,
+      String sourceLabel,
+      Instant capturedAt,
+      String actor) {
+    Vehicle vehicle = vehicles.requireVehicle(vin);
+    payloadValidator.validate(type, payload);
+    return persist(vehicle, type, payload, label(sourceLabel), capturedAt, actor, null);
   }
 
   @Transactional
@@ -130,7 +153,21 @@ public class EvidenceService {
             capturedAt,
             actor,
             sessions.size());
-    return response(saved, sessions.size());
+    UUID eventId = publish(saved, sourceLabel, actor);
+    return response(saved, sessions.size(), eventId);
+  }
+
+  /** Publishes the {@code battery.evidence} event for a stored row (CLAUDE.md §10). */
+  private UUID publish(Evidence saved, String sourceLabel, String actor) {
+    return events.publishEvidence(
+        saved.getVehicle().getVin(),
+        label(sourceLabel),
+        saved.getType().name(),
+        saved.getTier().name(),
+        saved.getId(),
+        saved.getPayload(),
+        saved.getCapturedAt(),
+        actor);
   }
 
   private Evidence persist(
@@ -166,7 +203,7 @@ public class EvidenceService {
     return record;
   }
 
-  private static EvidenceResponse response(Evidence record, Integer rowCount) {
+  private static EvidenceResponse response(Evidence record, Integer rowCount, UUID eventId) {
     return new EvidenceResponse(
         record.getId(),
         record.getVehicle().getVin(),
@@ -174,7 +211,8 @@ public class EvidenceService {
         record.getTier(),
         record.getSourceLabel(),
         record.getCapturedAt(),
-        rowCount);
+        rowCount,
+        eventId);
   }
 
   private static String label(String sourceLabel) {

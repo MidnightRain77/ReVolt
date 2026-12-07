@@ -22,8 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>The mock adapter POSTs leads here and they are stored in {@code acquisition_lead}, so the
  * integration is visible end to end: the appraiser generates a car, the appraisal raises an
- * acquisition signal, and the lead shows up here. The receiver itself is unauthenticated (it is
- * the mock partner's endpoint); reading the leads requires MANAGER+.
+ * acquisition signal, and the lead shows up here. The receiver itself is unauthenticated (it is the
+ * mock partner's endpoint); reading the leads requires MANAGER+.
  *
  * <p>Every path and tag says MOCK — nothing here talks to Tekion.
  */

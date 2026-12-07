@@ -9,13 +9,13 @@ import java.util.List;
 /**
  * The ml-service contract (CLAUDE.md §10), transcribed from {@code ml-service/app/schemas.py}.
  *
- * <p>The service speaks {@code snake_case}; every record is annotated with {@link SnakeCaseStrategy}
- * so the gateway's own Java naming stays idiomatic. Nested records are grouped here rather than in
- * forty files — they exist only to carry the wire format.
+ * <p>The service speaks {@code snake_case}; every record is annotated with {@link
+ * SnakeCaseStrategy} so the gateway's own Java naming stays idiomatic. Nested records are grouped
+ * here rather than in forty files — they exist only to carry the wire format.
  *
  * <p>Requests must be built with every required field set: the service rejects unknown fields and
- * missing required ones with a 422. Nulls are omitted by the gateway's Jackson configuration,
- * which is what {@code null} means here for optional fields.
+ * missing required ones with a 422. Nulls are omitted by the gateway's Jackson configuration, which
+ * is what {@code null} means here for optional fields.
  */
 public final class MlDtos {
 
@@ -25,7 +25,12 @@ public final class MlDtos {
 
   @JsonNaming(SnakeCaseStrategy.class)
   public record AppraisalRequest(
-      LocalDate asOf, VehicleIn vehicle, SpecIn spec, EvidenceIn evidence) {}
+      LocalDate asOf,
+      VehicleIn vehicle,
+      SpecIn spec,
+      EvidenceIn evidence,
+      Double vBookUsd,
+      Double sohRef) {}
 
   @JsonNaming(SnakeCaseStrategy.class)
   public record VehicleIn(
@@ -87,6 +92,14 @@ public final class MlDtos {
   public record BookValueResponse(double vBookUsd, boolean mock, String note) {}
 
   @JsonNaming(SnakeCaseStrategy.class)
+  public record CohortResponse(
+      String modelVersion, double kUsdPerSohPt, List<CohortCellOut> cells) {}
+
+  @JsonNaming(SnakeCaseStrategy.class)
+  public record CohortCellOut(
+      String model, int ageYear, double sohRef, int nVehicles, String source) {}
+
+  @JsonNaming(SnakeCaseStrategy.class)
   public record AppraisalResponse(
       String vin,
       LocalDate asOf,
@@ -126,8 +139,7 @@ public final class MlDtos {
   public record ShapOut(String feature, double value, double contribution) {}
 
   @JsonNaming(SnakeCaseStrategy.class)
-  public record ForecastOut(
-      List<ForecastPointOut> points, double tEndYears, double pBelowFloor) {}
+  public record ForecastOut(List<ForecastPointOut> points, double tEndYears, double pBelowFloor) {}
 
   @JsonNaming(SnakeCaseStrategy.class)
   public record ForecastPointOut(double tYears, double mean, double sigma) {}
@@ -171,4 +183,12 @@ public final class MlDtos {
 
   @JsonNaming(SnakeCaseStrategy.class)
   public record AlertOut(String kind, String message, Double value) {}
+
+  /** {@code POST /v1/sim/next-obd}: the next plausible reading for a demo service visit. */
+  @JsonNaming(SnakeCaseStrategy.class)
+  public record SimNextObdRequest(
+      double tYears, double soh, double rate, double sigma, double horizonYears) {}
+
+  @JsonNaming(SnakeCaseStrategy.class)
+  public record SimNextObdResponse(double socePct, double sigma, double tYears) {}
 }

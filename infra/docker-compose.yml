@@ -153,6 +153,15 @@ services:
       POSTGRES_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
       ML_SERVICE_URL: http://ml-service:8001
+      # Event-driven orchestration (CLAUDE.md §10). Redpanda is the in-cluster broker.
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      EVENTS_ENABLED: ${EVENTS_ENABLED:-true}
+      EVENTS_IDEMPOTENCY_STORE: ${EVENTS_IDEMPOTENCY_STORE:-redis}
+      # Seeded fleet export and demo cars (read-only; written by `make seed`).
+      SEED_DATA_FILE: /app/data/synthetic/seed.json
+      SEED_ON_BOOT: ${SEED_ON_BOOT:-true}
+    volumes:
+      - ../data:/app/data:ro
     ports:
       # http://localhost:8080/swagger-ui.html
       - "${GATEWAY_PORT:-8080}:8080"
@@ -161,26 +170,32 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      redpanda:
+        condition: service_healthy
       ml-service:
         condition: service_started
     restart: unless-stopped
     networks:
       - revolt
 
-  # ---------------------------------------------------------------------------
-  # Phase 4+ placeholder
-  # ---------------------------------------------------------------------------
-  # web:
-  #   build:
-  #     context: ../web
-  #     dockerfile: Dockerfile          # node:20-alpine build + nginx:alpine serve
-  #   container_name: revolt-web
-  #   ports:
-  #     - "5173:80"
-  #   depends_on:
-  #     - gateway
-  #   networks:
-  #     - revolt
+  web:
+    # Static React build behind nginx; /api is proxied to the gateway so the browser stays on one
+    # origin (no CORS, CSP can stay 'self').
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+      args:
+        VITE_DEMO_MODE: ${DEMO_MODE:-false}
+    image: revolt/web:local
+    container_name: revolt-web
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - revolt
 
 volumes:
   pgdata:

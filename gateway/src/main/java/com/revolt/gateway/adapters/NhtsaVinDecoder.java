@@ -17,8 +17,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * Real VIN decode through NHTSA vPIC ({@code DecodeVinValues}), enabled by
- * {@code NHTSA_ENABLED=true} (the default) — CLAUDE.md §10.
+ * Real VIN decode through NHTSA vPIC ({@code DecodeVinValues}), enabled by {@code
+ * NHTSA_ENABLED=true} (the default) — CLAUDE.md §10.
  *
  * <p>Results are cached in Redis for 24 h keyed by VIN. On a timeout, an HTTP error or a blank
  * answer the adapter falls back to the local {@code ev_models} row and marks the result as a

@@ -16,9 +16,9 @@ import org.springframework.stereotype.Component;
  * The offline recall list for the demo cars (CLAUDE.md §10 fallback).
  *
  * <p>This is seeded, illustrative data — campaign ids are prefixed {@code SEED-} and no entry
- * claims to be a real NHTSA record. It exists so the demo is deterministic and works with
- * {@code NHTSA_ENABLED=false}; matching is by make, model and model year, exactly like the real
- * lookup, because NHTSA does not publish recalls per VIN.
+ * claims to be a real NHTSA record. It exists so the demo is deterministic and works with {@code
+ * NHTSA_ENABLED=false}; matching is by make, model and model year, exactly like the real lookup,
+ * because NHTSA does not publish recalls per VIN.
  */
 @Component
 public class SeededRecallCatalogue {
@@ -51,10 +51,7 @@ public class SeededRecallCatalogue {
   public List<RecallRecord> lookup(RecallQuery query) {
     return entries.stream()
         .filter(entry -> entry.matches(query))
-        .map(
-            entry ->
-                RecallRecord.of(
-                    entry.campaign, entry.component, entry.summary, entry.remedy))
+        .map(entry -> RecallRecord.of(entry.campaign, entry.component, entry.summary, entry.remedy))
         .toList();
   }
 
