@@ -54,4 +54,8 @@ public class Vehicle {
 
   @Column(name = "is_synthetic", nullable = false)
   private boolean synthetic;
+
+  /** Months until the lease ends, when leased; feeds §7.6 Path B (acquisition signal). */
+  @Column(name = "lease_end_months")
+  private Integer leaseEndMonths;
 }

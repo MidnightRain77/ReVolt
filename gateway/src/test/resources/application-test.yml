@@ -10,6 +10,10 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  cache:
+    # No Redis in tests: the same @Cacheable code paths run against a concurrent map, and a
+    # dedicated Redis test can be added when the cache becomes behaviourally interesting.
+    type: simple
 
 revolt:
   jwt:
@@ -34,6 +38,24 @@ revolt:
     appraiser-email: appraiser@test.local
     appraiser-password: appraiser-password
   demo-mode: true
+  ml:
+    # A WireMock server on a fixed port, started by AbstractIntegrationTest.
+    base-url: http://localhost:18081
+    timeout: PT2S
+    retries: 1
+  adapters:
+    vauto: mock
+    dms: mock
+    acquisition: mock
+    acquisition-webhook-url: http://localhost:18081/api/mock/vehicle-acquisition/leads
+    nhtsa:
+      enabled: false
+      vpic-url: http://localhost:18081/vpic/DecodeVinValues
+      recalls-url: http://localhost:18081/recalls/recallsByVehicle
+      timeout: PT2S
+  public-base-url: http://localhost:5173
+  cert:
+    hmac-secret: test-only-cert-hmac-secret-0123456789abcdef
 
 logging:
   level:

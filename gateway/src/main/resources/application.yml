@@ -29,6 +29,15 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379/0}
+      timeout: 2s
+
+  cache:
+    # Redis in the stack; `simple` keeps the unit/integration tests free of a second container.
+    type: ${SPRING_CACHE_TYPE:redis}
+
   servlet:
     multipart:
       # CLAUDE.md §13 file uploads are size-limited: a charging CSV is at most 2 MB.
@@ -87,6 +96,35 @@ revolt:
     appraiser-email: ${SEED_APPRAISER_EMAIL:}
     appraiser-password: ${SEED_APPRAISER_PASSWORD:}
   demo-mode: ${DEMO_MODE:false}
+
+  # Stateless compute service (CLAUDE.md §4). Two-second budget: an appraisal must fail fast
+  # rather than hang a dealer's screen.
+  ml:
+    base-url: ${ML_SERVICE_URL:http://localhost:8001}
+    timeout: ${ML_TIMEOUT:PT2S}
+    retries: ${ML_RETRIES:1}
+
+  adapters:
+    # mock | real. The real implementations are not available in this prototype and refuse to
+    # start rather than silently pretending; see adapters/README.md.
+    vauto: ${ADAPTERS_VAUTO_MODE:mock}
+    dms: ${ADAPTERS_DMS_MODE:mock}
+    acquisition: ${ADAPTERS_ACQUISITION_MODE:mock}
+    acquisition-webhook-url: ${ACQUISITION_WEBHOOK_URL:http://localhost:8080/api/mock/vehicle-acquisition/leads}
+    nhtsa:
+      enabled: ${NHTSA_ENABLED:true}
+      vpic-url: ${NHTSA_VPIC_URL:https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues}
+      recalls-url: ${NHTSA_RECALLS_URL:https://api.nhtsa.gov/recalls/recallsByVehicle}
+      timeout: ${NHTSA_TIMEOUT:PT2S}
+
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:5173}
+
+  cert:
+    # HMAC key for Battery Health Certificates; a secret shorter than 32 bytes aborts startup.
+    hmac-secret: ${CERT_HMAC_SECRET:}
+
+  seed-data:
+    file: ${SEED_DATA_FILE:data/synthetic/seed.json}
 
 logging:
   level:

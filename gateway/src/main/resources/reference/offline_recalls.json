@@ -1,0 +1,14 @@
+{
+  "note": "Seeded, illustrative recall entries for the synthetic demo fleet. Campaign ids are prefixed SEED- and are not real NHTSA records. Used when NHTSA_ENABLED=false, and for synthetic vehicles when it is true, so demo runs are reproducible. Recalls are keyed by make/model/model year because NHTSA publishes them per model year, not per VIN.",
+  "recalls": [
+    {
+      "make": "Volkswagen",
+      "model": "ID.4",
+      "model_year": 2021,
+      "campaign": "SEED-24V-DEMO-1",
+      "component": "ELECTRICAL SYSTEM:PROPULSION SYSTEM:TRACTION BATTERY",
+      "summary": "Illustrative seeded campaign: a battery management software update is required on this model year. Not a real NHTSA record.",
+      "remedy": "Dealer updates the battery management software."
+    }
+  ]
+}

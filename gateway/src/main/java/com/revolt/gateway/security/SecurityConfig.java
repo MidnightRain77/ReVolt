@@ -37,7 +37,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-  private static final String[] PUBLIC_PATHS = {"/api/auth/**", "/api/public/**", "/error"};
+  private static final String[] PUBLIC_PATHS = {
+    "/api/auth/**",
+    "/api/public/**",
+    // The MOCK Vehicle Acquisition receiver, which the mock adapter POSTs to itself. Reading the
+    // stored leads still requires a manager role (@PreAuthorize on the GET).
+    "/api/mock/**",
+    "/error"
+  };
 
   @Bean
   public PasswordEncoder passwordEncoder() {
