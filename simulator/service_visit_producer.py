@@ -17,7 +17,7 @@ import json
 import os
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -41,19 +41,21 @@ def demo_soh(vin: str) -> float | None:
 def envelope(args: argparse.Namespace) -> dict:
     event_id = str(uuid.uuid4())
     base = demo_soh(args.vin)
-    soce = args.soce if args.soce is not None else round((base if base is not None else 88.0) - 0.4, 2)
+    soce = args.soce
+    if soce is None:
+        soce = round((base if base is not None else 88.0) - 0.4, 2)
     return {
         "event_id": event_id,
         "type": "EVIDENCE_ADDED",
         "vin": args.vin,
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "source": args.source,
         "schema_version": 1,
         "payload": {
             "correlation_id": event_id,
             "evidence_type": "OBD_SNAPSHOT",
             "tier": "A",
-            "captured_at": datetime.now(timezone.utc).isoformat(),
+            "captured_at": datetime.now(UTC).isoformat(),
             "payload": {
                 "soce_pct": soce,
                 "pack_temp_c": args.pack_temp_c,
@@ -74,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--topic", default=TOPIC, help=f"Topic (default: {TOPIC})")
     parser.add_argument("--source", default="simulator-cli", help="Event source label")
-    parser.add_argument("--soce", type=float, default=None, help="Reading to publish (default: demo SoH − 0.4)")
+    parser.add_argument("--soce", type=float, default=None, help="OBD SOCE reading")
     parser.add_argument("--pack-temp-c", type=float, default=26.0, help="Pack temperature in °C")
     parser.add_argument("--dry-run", action="store_true", help="Print the envelope and exit")
     args = parser.parse_args(argv)
