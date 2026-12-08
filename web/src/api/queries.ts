@@ -13,6 +13,7 @@ import {
   certificateSchema,
   customerEvidenceSchema,
   customerLinkSchema,
+  evalSummarySchema,
   evidenceResponseSchema,
   explainSchema,
   inventoryRowSchema,
@@ -37,6 +38,7 @@ import {
   type VerifyResult,
   type CustomerEvidence,
   type AgentCall,
+  type EvalSummary,
 } from './types';
 import { z } from 'zod';
 
@@ -52,6 +54,7 @@ export const queryKeys = {
   verify: (id: string) => ['verify', id] as const,
   portfolio: ['dashboard', 'portfolio'] as const,
   inventory: ['dashboard', 'inventory'] as const,
+  evalSummary: ['dashboard', 'eval-summary'] as const,
   agentCalls: (limit: number) => ['audit', 'agent-calls', limit] as const,
 };
 
@@ -137,6 +140,15 @@ export function usePortfolio() {
   return useQuery({
     queryKey: queryKeys.portfolio,
     queryFn: () => apiJson<Portfolio>('/api/dashboard/portfolio', portfolioSchema),
+  });
+}
+
+/** The held-out evaluation behind the Impact panel (`make eval` → `eval/summary.json`). */
+export function useEvalSummary() {
+  return useQuery({
+    queryKey: queryKeys.evalSummary,
+    queryFn: () => apiJson<EvalSummary>('/api/dashboard/eval-summary', evalSummarySchema),
+    staleTime: 5 * 60_000,
   });
 }
 

@@ -45,6 +45,36 @@ const inventory = [
   },
 ];
 
+const evalSummary = {
+  synthetic: true,
+  caption: 'Synthetic fleet (calibrated to Geotab rates)',
+  dataset: { held_out_vehicles: 1500, model_version: 'rv-test', k_usd_per_soh_pt: 108.87 },
+  ablation: [
+    {
+      level: 4,
+      label: '+ OBD',
+      n: 1500,
+      mae: 0.59,
+      rmse: 0.76,
+      coverage: 0.875,
+      mean_ci_half_width: 1.15,
+    },
+  ],
+  offers: { revolt: { mae: 224 }, battery_blind: { mae: 265 } },
+  impact: {
+    assumptions: { trade_ins_per_year: 180, cpo_premium_usd: 750 },
+    per_dealership_year: {
+      losses_avoided_usd: 34809,
+      certified_premium_usd: 116280,
+      total_benefit_usd: 154242,
+      kwh_first_life: 12277,
+      kwh_second_life: 158,
+      co2_avoided_tonnes: 9.5,
+    },
+    roi: { annual_cost_usd: 13809.52, multiple: 11.17 },
+  },
+};
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -56,7 +86,11 @@ describe('DashboardPage', () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url =
           typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        const body = url.includes('/inventory') ? inventory : portfolio;
+        const body = url.includes('/inventory')
+          ? inventory
+          : url.includes('/eval-summary')
+            ? evalSummary
+            : portfolio;
         return new Response(JSON.stringify(body), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -75,7 +109,11 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('EV inventory')).toBeInTheDocument();
     expect(screen.getByText('Open alerts')).toBeInTheDocument();
-    expect(screen.getByText('Pending evaluation (P15)')).toBeInTheDocument();
+
+    // The Impact panel only ever shows what `make eval` measured on the held-out fleet.
+    expect(await screen.findByText('$154,242')).toBeInTheDocument();
+    expect(screen.getByText('11.2× ROI')).toBeInTheDocument();
+    expect(screen.getByText('Held-out evaluation · 1,500 vehicles')).toBeInTheDocument();
 
     const table = await screen.findByRole('table');
     const bodyRows = () =>

@@ -66,5 +66,5 @@ reset: ## Wipe volumes, regenerate the seed bundle and start a freshly seeded st
 	$(UV) run python scripts/export_seed.py --n 300 --seed $(SEED)
 	$(COMPOSE) up -d --build --wait --wait-timeout 300
 
-eval: ## TODO (Phase 6): run the evaluation report
-	@echo "eval: not implemented yet — runs eval/run_eval.py in Phase 6."
+eval: ## Run the held-out evaluation (report, charts, summary.json, gateway mirror)
+	$(UV) run python -m eval.run_eval

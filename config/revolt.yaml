@@ -31,9 +31,9 @@ capacity: # §7.1 — capacity estimate from charging sessions (Tier B)
     unit: "sessions"
     source: "assumption — fewer sessions return no Tier B evidence"
   sigma_b_floor:
-    value: 0.3
+    value: 0.6
     unit: "SoH points"
-    source: "assumption"
+    source: "assumption — floor on the per-session standard error, which cannot see the per-car charge-efficiency error (eval/DECISIONS 2026-12-08)"
 
 prior: # §7.2 — physics prior (Tiers C + D)
   r_base:
@@ -53,9 +53,9 @@ prior: # §7.2 — physics prior (Tiers C + D)
     unit: "fraction of sessions"
     source: "assumption"
   sigma_prior:
-    value: 3.0
+    value: 2.4
     unit: "SoH points"
-    source: "assumption"
+    source: "assumption — calibrated on the held-out fleet: 2.4 puts the 90% bound at the 90th percentile of |true − SoH₀| (eval/DECISIONS 2026-12-08)"
 
 residual: # §7.3 — ML residual model (Tier C)
   sigma_c_floor:

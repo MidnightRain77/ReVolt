@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useInventory, usePortfolio } from '@/api/queries';
+import { useEvalSummary, useInventory, usePortfolio } from '@/api/queries';
 import {
   Badge,
   Card,
@@ -28,7 +28,7 @@ import {
   type SortDirection,
 } from '@/features/dashboard/inventorySort';
 import { cx } from '@/lib/cx';
-import { num } from '@/lib/format';
+import { num, usd } from '@/lib/format';
 
 const ROUTE_COLORS: Record<string, string> = {
   CPO: '#16A085',
@@ -87,6 +87,7 @@ function SortHeader({
 export function DashboardPage() {
   const portfolio = usePortfolio();
   const inventory = useInventory();
+  const evalSummary = useEvalSummary();
 
   const [sortKey, setSortKey] = useState<InventorySortKey>('soh');
   const [direction, setDirection] = useState<SortDirection>('asc');
@@ -131,6 +132,11 @@ export function DashboardPage() {
 
   const data = portfolio.data;
   const routeChart = Object.entries(data.routeCounts).map(([name, count]) => ({ name, count }));
+
+  const evaluation = evalSummary.data;
+  const impact = evaluation?.impact;
+  const heldOut = evaluation?.dataset.held_out_vehicles;
+  const money = (value: number | undefined) => (value === undefined ? '—' : usd(value));
 
   return (
     <div className="space-y-5">
@@ -192,29 +198,64 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Impact" hint="Portfolio-level outcomes" />
+          <CardHeader
+            title="Impact"
+            hint={
+              heldOut
+                ? `Held-out evaluation · ${heldOut.toLocaleString('en-US')} vehicles`
+                : 'Held-out evaluation'
+            }
+          />
           <div className="space-y-3 p-4">
-            <Badge tone="slate">Pending evaluation (P15)</Badge>
-            <p className="text-xs leading-relaxed text-slate">
-              These figures need the held-out evaluation run (<code>eval/run_eval.py</code>), so
-              they are intentionally not estimated here.
+            {evalSummary.isError ? (
+              <ErrorNote>
+                The evaluation summary is unavailable. Run <code>make eval</code> to generate it.
+              </ErrorNote>
+            ) : null}
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="label">Benefit per dealership-year</p>
+                <p className="tabular mt-0.5 text-2xl font-semibold text-navy">
+                  {money(impact?.per_dealership_year.total_benefit_usd)}
+                </p>
+              </div>
+              <Badge tone="teal">
+                {impact?.roi.multiple == null ? 'ROI —' : `${num(impact.roi.multiple)}× ROI`}
+              </Badge>
+            </div>
+            <p className="text-2xs leading-relaxed text-slate">
+              {impact
+                ? `${impact.assumptions.trade_ins_per_year} EV trade-ins a year at ` +
+                  `${money(impact.roi.annual_cost_usd)} platform cost; ` +
+                  `battery-blind offer error ${money(evaluation?.offers.battery_blind.mae)} vs ` +
+                  `${money(evaluation?.offers.revolt.mae)} with ReVolt.`
+                : 'Waiting for the evaluation summary.'}
             </p>
             <dl className="space-y-2 text-xs">
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-slate">Battery write-downs avoided</dt>
-                <dd className="tabular text-slate/60">—</dd>
+                <dd className="tabular text-ink">
+                  {money(impact?.per_dealership_year.losses_avoided_usd)}
+                </dd>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-slate">kWh kept in first life</dt>
-                <dd className="tabular text-slate/60">—</dd>
+                <dd className="tabular text-ink">
+                  {impact
+                    ? `${Math.round(impact.per_dealership_year.kwh_first_life).toLocaleString('en-US')} kWh`
+                    : '—'}
+                </dd>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-slate">CO₂ avoided</dt>
-                <dd className="tabular text-slate/60">—</dd>
+                <dd className="tabular text-ink">
+                  {impact ? `${num(impact.per_dealership_year.co2_avoided_tonnes)} t` : '—'}
+                </dd>
               </div>
             </dl>
             <p className="text-2xs leading-relaxed text-slate">
-              Portfolio energy above is measured, not projected.
+              Synthetic fleet (calibrated to Geotab rates), measured on the held-out 30 % by{' '}
+              <code>make eval</code> — not real vehicles.
             </p>
           </div>
         </Card>

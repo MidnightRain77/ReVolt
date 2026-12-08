@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "caption": "Synthetic fleet (calibrated to Geotab rates) \u2014 5,000 simulated vehicles, seed 42; held-out 30 % (1,500) never seen by training",
+  "dataset": {
+    "fleet": "simulator.generate_fleet",
+    "fleet_seed": 42,
+    "fleet_size": 5000,
+    "split": "70/30 by vehicle_id, seed 42 (training's own split)",
+    "held_out_vehicles": 1500,
+    "model_version": "rv-20261206-7ef5237",
+    "sigma_prior": 2.4,
+    "sigma_b_floor": 0.6,
+    "k_usd_per_soh_pt": 108.87,
+    "k_source": "fit",
+    "config_hash": "ab0c7744959949ed1769e989397b47abf77481b65518ffe57fb28e2216f80db8"
+  },
+  "ablation": [
+    {
+      "level": 1,
+      "label": "Prior only",
+      "n": 1500,
+      "n_with_charging": 1140,
+      "n_with_obd": 595,
+      "mae": 2.1580509468400635,
+      "rmse": 2.525884778061256,
+      "bias": 1.6150995345653658,
+      "coverage": 0.9066666666666666,
+      "mean_ci_half_width": 3.948
+    },
+    {
+      "level": 2,
+      "label": "Prior + ML",
+      "n": 1500,
+      "n_with_charging": 1140,
+      "n_with_obd": 595,
+      "mae": 0.8339574757702891,
+      "rmse": 1.0514003461672337,
+      "bias": 0.10514639757567408,
+      "coverage": 0.9053333333333333,
+      "mean_ci_half_width": 1.789369979843633
+    },
+    {
+      "level": 3,
+      "label": "+ charging",
+      "n": 1500,
+      "n_with_charging": 1140,
+      "n_with_obd": 595,
+      "mae": 0.6731656379000273,
+      "rmse": 0.8785909021213357,
+      "bias": 0.061930889416806335,
+      "coverage": 0.8606666666666667,
+      "mean_ci_half_width": 1.2555577928208128
+    },
+    {
+      "level": 4,
+      "label": "+ OBD",
+      "n": 1500,
+      "n_with_charging": 1140,
+      "n_with_obd": 595,
+      "mae": 0.5867305584284184,
+      "rmse": 0.7648881045377733,
+      "bias": 0.05244131982862173,
+      "coverage": 0.8753333333333333,
+      "mean_ci_half_width": 1.1515984246631588
+    }
+  ],
+  "matched_cohort": {
+    "description": "Vehicles with both a charging history and an OBD snapshot (levels share one population)",
+    "n": 447,
+    "ablation": [
+      {
+        "level": 1,
+        "label": "Prior only",
+        "n": 447,
+        "n_with_charging": 447,
+        "n_with_obd": 447,
+        "mae": 2.1839980583921705,
+        "rmse": 2.551781550897996,
+        "bias": 1.5708623158113941,
+        "coverage": 0.8993288590604027,
+        "mean_ci_half_width": 3.9479999999999995
+      },
+      {
+        "level": 2,
+        "label": "Prior + ML",
+        "n": 447,
+        "n_with_charging": 447,
+        "n_with_obd": 447,
+        "mae": 0.8559109093321932,
+        "rmse": 1.0729250461332436,
+        "bias": 0.14201184060031888,
+        "coverage": 0.8993288590604027,
+        "mean_ci_half_width": 1.7863824579124943
+      },
+      {
+        "level": 3,
+        "label": "+ charging",
+        "n": 447,
+        "n_with_charging": 447,
+        "n_with_obd": 447,
+        "mae": 0.6824430878277469,
+        "rmse": 0.8892500599454518,
+        "bias": 0.0812814928227368,
+        "coverage": 0.814317673378076,
+        "mean_ci_half_width": 1.101002864555723
+      },
+      {
+        "level": 4,
+        "label": "+ OBD",
+        "n": 447,
+        "n_with_charging": 447,
+        "n_with_obd": 447,
+        "mae": 0.49341297115996957,
+        "rmse": 0.6179484849708219,
+        "bias": 0.0626270012644155,
+        "coverage": 0.854586129753915,
+        "mean_ci_half_width": 0.9396178093256178
+      }
+    ]
+  },
+  "offers": {
+    "true_value_formula": "V_book + k\u00b7(true_SoH \u2212 SoH_ref), k from the fitted bundle",
+    "overpayment_threshold_usd": 1000.0,
+    "revolt": {
+      "mae": 223.5317353038473,
+      "rmse": 983.4306392051178,
+      "median_error": -114.76248124629001,
+      "bias": -217.77763724475443,
+      "p95_abs_error": 297.0456951470298,
+      "overpay_share": 0.0,
+      "overpay_mean_usd": 2.8770490295464466
+    },
+    "battery_blind": {
+      "mae": 264.549048432,
+      "rmse": 396.5987135804879,
+      "median_error": 30.391060500000094,
+      "bias": 127.97041408799994,
+      "p95_abs_error": 921.6618476999993,
+      "overpay_share": 0.035333333333333335,
+      "overpay_mean_usd": 196.25973125999994
+    },
+    "overpayments_avoided": 53,
+    "baseline_overpayments": 53,
+    "revolt_overpayments": 0
+  },
+  "routes": {
+    "labels": [
+      "CPO",
+      "RETAIL",
+      "WHOLESALE",
+      "SECOND_LIFE"
+    ],
+    "rows": "ground truth (router on true SoH, zero uncertainty)",
+    "columns": "predicted (router on the estimated SoH)",
+    "confusion": [
+      [
+        1291,
+        15,
+        10,
+        0
+      ],
+      [
+        1,
+        126,
+        16,
+        0
+      ],
+      [
+        0,
+        0,
+        16,
+        5
+      ],
+      [
+        0,
+        0,
+        0,
+        20
+      ]
+    ],
+    "truth_counts": {
+      "CPO": 1316,
+      "RETAIL": 143,
+      "WHOLESALE": 21,
+      "SECOND_LIFE": 20
+    },
+    "accuracy": 0.9686666666666667,
+    "second_life_recall": 1.0
+  },
+  "nasa": {
+    "source": "NASA PCoE Battery Data Set (Saha & Goebel 2007), via Kaggle CSV conversion (patrickfleith) \u2014 real lab cells, not synthetic",
+    "mae_ah": 0.2436,
+    "mape_pct": 16.76,
+    "within_3pct": 17.8,
+    "bias_ah": 0.1519
+  },
+  "impact": {
+    "assumptions": {
+      "trade_ins_per_year": 180,
+      "cpo_premium_usd": 750.0,
+      "inspection_labour_usd": 180.0,
+      "second_life_co2_kg_per_kwh": 60.0,
+      "annual_cost_usd": 13809.52
+    },
+    "per_dealership_year": {
+      "losses_avoided_usd": 34809,
+      "certified_premium_usd": 116280,
+      "inspection_revenue_usd": 3154,
+      "total_benefit_usd": 154242,
+      "value_given_away_usd": 39718,
+      "kwh_first_life": 12276.9,
+      "kwh_second_life": 158.2,
+      "co2_avoided_kg": 9495,
+      "co2_avoided_tonnes": 9.5
+    },
+    "per_appraisal": {
+      "mean_overpay_baseline_usd": 196.26,
+      "mean_overpay_revolt_usd": 2.88,
+      "mean_value_given_away_usd": 220.65,
+      "cpo_share": 0.8613,
+      "warranty_alert_share": 0.0973,
+      "second_life_share": 0.0167,
+      "mean_usable_kwh": 69.08,
+      "mean_first_life_kwh": 69.36,
+      "mean_second_life_kwh": 52.75
+    },
+    "roi": {
+      "annual_cost_usd": 13809.52,
+      "multiple": 11.17,
+      "net_benefit_usd": 140433
+    },
+    "cpo_premium_sensitivity": [
+      {
+        "cpo_premium_usd": 0.0,
+        "total_benefit_usd": 37962,
+        "multiple": 2.75
+      },
+      {
+        "cpo_premium_usd": 300.0,
+        "total_benefit_usd": 84474,
+        "multiple": 6.12
+      },
+      {
+        "cpo_premium_usd": 750.0,
+        "total_benefit_usd": 154242,
+        "multiple": 11.17
+      },
+      {
+        "cpo_premium_usd": 1500.0,
+        "total_benefit_usd": 270522,
+        "multiple": 19.59
+      }
+    ]
+  },
+  "deck_comparison": {
+    "deck_benefit_usd": 87000.0,
+    "deck_multiple": 6.3,
+    "deck_implied_cost_usd": 13809.52,
+    "recomputed_benefit_usd": 154242.0,
+    "recomputed_multiple": 11.17,
+    "benefit_delta_usd": 67242,
+    "multiple_delta": 4.87,
+    "cost_usd": 13809.52,
+    "composition": {
+      "losses_avoided_usd": 34809,
+      "certified_premium_usd": 116280,
+      "inspection_revenue_usd": 3154
+    }
+  },
+  "coverage_target": [
+    0.85,
+    0.95
+  ],
+  "checks": {
+    "mae_decreases_with_evidence": true,
+    "coverage_within_target": true,
+    "mae_by_level": [
+      2.1581,
+      0.834,
+      0.6732,
+      0.5867
+    ],
+    "coverage_by_level": [
+      0.9067,
+      0.9053,
+      0.8607,
+      0.8753
+    ]
+  }
+}

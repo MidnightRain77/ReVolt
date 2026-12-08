@@ -316,6 +316,52 @@ export const portfolioSchema = z.object({
 });
 export type Portfolio = z.infer<typeof portfolioSchema>;
 
+/** One rung of the held-out SoH ablation (CLAUDE.md §14). */
+export const evalLevelSchema = z.object({
+  level: num,
+  label: z.string(),
+  n: num,
+  mae: num,
+  rmse: num,
+  coverage: num,
+  mean_ci_half_width: num,
+});
+export type EvalLevel = z.infer<typeof evalLevelSchema>;
+
+/**
+ * `GET /api/dashboard/eval-summary` — `eval/summary.json` as written by `make eval`.
+ *
+ * Only the fields the Impact panel reads are required; the document carries a great deal more
+ * (route confusion, assumptions, deck comparison) and the panel must not invent any of it.
+ */
+export const evalSummarySchema = z.object({
+  synthetic: z.boolean(),
+  caption: z.string(),
+  dataset: z.object({
+    held_out_vehicles: num,
+    model_version: z.string(),
+    k_usd_per_soh_pt: num,
+  }),
+  ablation: z.array(evalLevelSchema),
+  offers: z.object({
+    revolt: z.object({ mae: num }),
+    battery_blind: z.object({ mae: num }),
+  }),
+  impact: z.object({
+    assumptions: z.object({ trade_ins_per_year: num, cpo_premium_usd: num }),
+    per_dealership_year: z.object({
+      losses_avoided_usd: num,
+      certified_premium_usd: num,
+      total_benefit_usd: num,
+      kwh_first_life: num,
+      kwh_second_life: num,
+      co2_avoided_tonnes: num,
+    }),
+    roi: z.object({ annual_cost_usd: num, multiple: num.nullable() }),
+  }),
+});
+export type EvalSummary = z.infer<typeof evalSummarySchema>;
+
 export const inventoryRowSchema = z.object({
   vin: z.string(),
   model: z.string(),

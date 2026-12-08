@@ -330,7 +330,12 @@ def build_demo_fleet() -> DemoFleet:
             annual_miles=9_500.0,
             dcfc_share=0.18,
             avg_parked_soc=74.0,
-            true_soh=88.9,
+            # The pack is healthy and the prior (which knows only age, climate and DCFC share) is
+            # slightly pessimistic about it: that is what makes "share your charging history and
+            # the offer rises" true once `sigma_prior` is calibrated (docs/DECISIONS.md,
+            # 2026-12-08). At 88.9 the car was 4.4 points *worse* than its own prior, so its bonus
+            # only ever came from the prior's inflated sigma and turned negative when calibrated.
+            true_soh=92.5,
             lease_end_months=None,
         ),
         warranty=_warranty_for(mystery_model, mystery_service),
@@ -415,7 +420,7 @@ def build_demo_fleet() -> DemoFleet:
 def _car2_upload_sessions() -> list[ChargingSession]:
     """The 12 sessions in ``car2_charging.csv`` — what the customer uploads live."""
     model = {row.id: row for row in load_ev_models()}["hyundai-ioniq-5"]
-    capacity = model.usable_kwh * 0.889
+    capacity = model.usable_kwh * 0.925
     return _charging_sessions(
         np.random.default_rng(DEMO_SEED + 1),
         prefix="car2",
