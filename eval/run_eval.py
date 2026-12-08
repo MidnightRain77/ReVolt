@@ -959,7 +959,7 @@ conservative number to quote if the jury challenges the certified-margin assumpt
 """
 
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(markdown, encoding="utf-8")
+    report_path.write_text(markdown, encoding="utf-8", newline="\n")
     return report_path
 
 
@@ -1000,10 +1000,10 @@ def run(
 
     payload = json.dumps(summary, indent=2, sort_keys=False)
     summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(payload + "\n", encoding="utf-8")
+    summary_path.write_text(payload + "\n", encoding="utf-8", newline="\n")
     if mirror_path is not None:
         mirror_path.parent.mkdir(parents=True, exist_ok=True)
-        mirror_path.write_text(payload + "\n", encoding="utf-8")
+        mirror_path.write_text(payload + "\n", encoding="utf-8", newline="\n")
 
     if verbose:
         print(_ablation_table(summary["ablation"]))

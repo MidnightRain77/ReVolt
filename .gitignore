@@ -74,3 +74,5 @@ CLAUDE.md
 
 # Local Windows verification venv (the committed .venv is macOS)
 .venv-win/
+
+.early.coverage

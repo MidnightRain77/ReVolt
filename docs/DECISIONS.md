@@ -295,3 +295,8 @@ jury. New decisions are appended with a date; superseded entries stay for histor
   so the resource has to live there. Two outputs, one generated document, no hand-maintained copy.
 - **No clock, no RNG in the runner.** The split seed, the artefact bundle, the `vehicle_id` ordering
   and fixed rounding are the only inputs, so two `make eval` runs produce identical files.
+- **The three generated files are written with explicit LF newlines.** `summary.json`, its gateway
+  mirror and `report.md` previously went through `write_text()` with the platform default, so a
+  Windows run rewrote every committed file as CRLF and showed as a modification even when not a
+  byte of content had changed. `newline="\n"` keeps a regeneration byte-identical to the committed
+  document on any OS, which is what "one generated document" means here.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from eval.impact import (
@@ -23,9 +25,9 @@ ASSUMPTIONS = ImpactAssumptions(
 )
 
 
-def _outcome(**overrides: object) -> PerVehicleOutcome:
+def _outcome(**overrides: Any) -> PerVehicleOutcome:
     """A neutral observation: no overpayment, no CPO, no alert, 50 kWh in first life."""
-    defaults: dict[str, object] = {
+    defaults: dict[str, Any] = {
         "overpay_baseline_usd": 0.0,
         "overpay_revolt_usd": 0.0,
         "underpay_revolt_usd": 0.0,

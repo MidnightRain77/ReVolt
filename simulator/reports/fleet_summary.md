@@ -6,7 +6,7 @@
 ## Provenance
 
 - **Fleet**: 5,000 vehicles, seed `42`, snapshot date `2026-12-01`.
-- **Config hash**: `b925c0235a4afd7dd89a3df2f4b625950dee83b6e1144c66a14154da5a70ec41`.
+- **Config hash**: `ab0c7744959949ed1769e989397b47abf77481b65518ffe57fb28e2216f80db8`.
 - **This dataset is synthetic.** It is calibrated to Geotab's published ageing rates and is not a measurement of any real vehicle.
 
 ## Row counts
