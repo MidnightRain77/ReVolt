@@ -7,8 +7,6 @@ disposition route, a tamper-proof Battery Health Certificate and service-lane al
 
 > Odometer ≠ Battery Health. True Trade-In Value = Book + Health + Trajectory − Uncertainty.
 
-Read [CLAUDE.md](CLAUDE.md) before contributing — it is the project's spec.
-
 ## Status: Phase 0 (bootstrap)
 
 This repository currently contains the working skeleton only: monorepo layout, uv workspace,
